@@ -1,0 +1,22 @@
+{
+ "s34_gm_random": {
+  "ok": true,
+  "minutes": 105.5
+ },
+ "s20_tune_tv": {
+  "ok": true,
+  "minutes": 14.3
+ },
+ "s20_nonet": {
+  "ok": true,
+  "minutes": 111.7
+ },
+ "s20_pointmamba": {
+  "ok": true,
+  "minutes": 100.6
+ },
+ "steps2d_nonet_6000": {
+  "ok": true,
+  "minutes": 21.5
+ }
+}

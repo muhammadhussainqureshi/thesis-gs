@@ -1,0 +1,96 @@
+/usr/bin/python3 /kaggle/working/thesis-gs/bin/thesis-gs --task scatter3d --physics born3d --skip_direct --volumes /tmp/cytopacq --crop 0.5 --receivers 60 --l1 0.3 --grid_l1 0.3 --noise_rel 0.1 --samples 10 --vol_start 2 --bounded --init_from_grid --seeds 0 --gmamba pointmamba --skip_grid --data_dir /kaggle/working/data --out /kaggle/working/thesis1_3d_b/s20_pointmamba
+
+[06:05:54] device=cuda  task=scatter3d  out=/kaggle/working/thesis1_3d_b/s20_pointmamba
+[06:05:54]   found 30 image files in /tmp/cytopacq, e.g. ['BBBC024_v1_c00_highSNR_foreground/image-labels_0000.ics', 'BBBC024_v1_c00_highSNR_foreground/image-labels_0001.ics', 'BBBC024_v1_c00_highSNR_foreground/image-labels_0002.ics']
+[06:05:55]   first file shape (129, 565, 807), dtype uint16
+[06:05:56]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0000.ics -> (32, 128, 128), foreground 9.3%
+[06:05:58]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0001.ics -> (32, 128, 128), foreground 7.3%
+[06:05:59]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0002.ics -> (32, 128, 128), foreground 8.0%
+[06:06:01]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0003.ics -> (32, 128, 128), foreground 6.6%
+[06:06:02]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0004.ics -> (32, 128, 128), foreground 8.8%
+[06:06:04]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0005.ics -> (32, 128, 128), foreground 7.3%
+[06:06:05]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0006.ics -> (32, 128, 128), foreground 7.3%
+[06:06:07]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0007.ics -> (32, 128, 128), foreground 8.8%
+[06:06:08]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0008.ics -> (32, 128, 128), foreground 7.6%
+[06:06:10]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0009.ics -> (32, 128, 128), foreground 7.1%
+[06:06:11]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0010.ics -> (32, 128, 128), foreground 10.1%
+[06:06:13]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0011.ics -> (32, 128, 128), foreground 9.3%
+[06:06:13] [scatter3d] 10 samples, shape (32, 128, 128), source: CytoPacq volumes 2..11 from /tmp/cytopacq, physics: true 3D Born, 60 transmitters, kernel beta=1.0, bounded=True, PointMamba=pointmamba
+[06:06:17] [scatter3d] B physics, 60 receivers, 3600 measurements for 524288 voxels (adjoint check: 6.1e-08)
+[06:06:17] [scatter3d]   volume 2: grid (sparsity 0.3)
+[06:07:18] [scatter3d]   volume 2, seed 0: Gaussians
+[06:08:59]     iter   750  loss 2.549e-02  PSNR  18.88 dB  #G 3496
+[06:11:14]     iter  1500  loss 2.522e-02  PSNR  18.72 dB  #G 4280
+[06:13:46]     iter  2250  loss 2.516e-02  PSNR  18.59 dB  #G 4384
+[06:16:18]     iter  3000  loss 2.514e-02  PSNR  18.56 dB  #G 4384
+[06:16:18] [scatter3d]   -> Gaussians 18.56 dB / SSIM 0.671   grid 18.17 dB
+[06:16:18] [scatter3d]   volume 3: grid (sparsity 0.3)
+[06:17:18] [scatter3d]   volume 3, seed 0: Gaussians
+[06:18:59]     iter   750  loss 2.203e-02  PSNR  20.57 dB  #G 3485
+[06:21:12]     iter  1500  loss 2.175e-02  PSNR  20.18 dB  #G 3642
+[06:23:25]     iter  2250  loss 2.169e-02  PSNR  20.05 dB  #G 3700
+[06:25:39]     iter  3000  loss 2.167e-02  PSNR  20.01 dB  #G 3700
+[06:25:39] [scatter3d]   -> Gaussians 20.01 dB / SSIM 0.663   grid 19.44 dB
+[06:25:39] [scatter3d]   volume 4: grid (sparsity 0.3)
+[06:26:39] [scatter3d]   volume 4, seed 0: Gaussians
+[06:28:20]     iter   750  loss 2.732e-02  PSNR  18.80 dB  #G 3477
+[06:30:38]     iter  1500  loss 2.710e-02  PSNR  18.44 dB  #G 4487
+[06:33:20]     iter  2250  loss 2.704e-02  PSNR  18.33 dB  #G 4783
+[06:36:04]     iter  3000  loss 2.702e-02  PSNR  18.30 dB  #G 4783
+[06:36:05] [scatter3d]   -> Gaussians 18.30 dB / SSIM 0.681   grid 18.07 dB
+[06:36:05] [scatter3d]   volume 5: grid (sparsity 0.3)
+[06:37:05] [scatter3d]   volume 5, seed 0: Gaussians
+[06:38:45]     iter   750  loss 2.422e-02  PSNR  20.37 dB  #G 3489
+[06:41:04]     iter  1500  loss 2.383e-02  PSNR  19.89 dB  #G 4186
+[06:43:34]     iter  2250  loss 2.376e-02  PSNR  19.77 dB  #G 4281
+[06:46:04]     iter  3000  loss 2.374e-02  PSNR  19.73 dB  #G 4281
+[06:46:04] [scatter3d]   -> Gaussians 19.73 dB / SSIM 0.671   grid 19.22 dB
+[06:46:04] [scatter3d]   volume 6: grid (sparsity 0.3)
+[06:47:03] [scatter3d]   volume 6, seed 0: Gaussians
+[06:48:44]     iter   750  loss 2.383e-02  PSNR  20.47 dB  #G 3492
+[06:51:01]     iter  1500  loss 2.345e-02  PSNR  20.07 dB  #G 3742
+[06:53:18]     iter  2250  loss 2.338e-02  PSNR  19.91 dB  #G 3787
+[06:55:35]     iter  3000  loss 2.336e-02  PSNR  19.87 dB  #G 3787
+[06:55:35] [scatter3d]   -> Gaussians 19.87 dB / SSIM 0.694   grid 19.26 dB
+[06:55:35] [scatter3d]   volume 7: grid (sparsity 0.3)
+[06:56:35] [scatter3d]   volume 7, seed 0: Gaussians
+[06:58:16]     iter   750  loss 2.767e-02  PSNR  18.68 dB  #G 3495
+[07:00:37]     iter  1500  loss 2.736e-02  PSNR  18.42 dB  #G 4511
+[07:03:19]     iter  2250  loss 2.728e-02  PSNR  18.29 dB  #G 4817
+[07:06:05]     iter  3000  loss 2.726e-02  PSNR  18.24 dB  #G 4817
+[07:06:05] [scatter3d]   -> Gaussians 18.24 dB / SSIM 0.647   grid 17.77 dB
+[07:06:05] [scatter3d]   volume 8: grid (sparsity 0.3)
+[07:07:05] [scatter3d]   volume 8, seed 0: Gaussians
+[07:08:46]     iter   750  loss 2.419e-02  PSNR  19.56 dB  #G 3495
+[07:11:02]     iter  1500  loss 2.389e-02  PSNR  19.35 dB  #G 3922
+[07:13:25]     iter  2250  loss 2.382e-02  PSNR  19.23 dB  #G 4058
+[07:15:48]     iter  3000  loss 2.380e-02  PSNR  19.18 dB  #G 4058
+[07:15:48] [scatter3d]   -> Gaussians 19.18 dB / SSIM 0.661   grid 18.72 dB
+[07:15:48] [scatter3d]   volume 9: grid (sparsity 0.3)
+[07:16:48] [scatter3d]   volume 9, seed 0: Gaussians
+[07:18:29]     iter   750  loss 2.326e-02  PSNR  20.22 dB  #G 3488
+[07:20:48]     iter  1500  loss 2.293e-02  PSNR  19.84 dB  #G 4146
+[07:23:17]     iter  2250  loss 2.287e-02  PSNR  19.69 dB  #G 4308
+[07:25:48]     iter  3000  loss 2.286e-02  PSNR  19.65 dB  #G 4308
+[07:25:48] [scatter3d]   -> Gaussians 19.65 dB / SSIM 0.684   grid 19.10 dB
+[07:25:48] [scatter3d]   volume 10: grid (sparsity 0.3)
+[07:26:49] [scatter3d]   volume 10, seed 0: Gaussians
+[07:28:29]     iter   750  loss 3.126e-02  PSNR  17.98 dB  #G 3497
+[07:30:49]     iter  1500  loss 3.103e-02  PSNR  17.78 dB  #G 4566
+[07:33:35]     iter  2250  loss 3.097e-02  PSNR  17.68 dB  #G 4973
+[07:36:24]     iter  3000  loss 3.096e-02  PSNR  17.65 dB  #G 4973
+[07:36:24] [scatter3d]   -> Gaussians 17.65 dB / SSIM 0.666   grid 17.39 dB
+[07:36:24] [scatter3d]   volume 11: grid (sparsity 0.3)
+[07:37:25] [scatter3d]   volume 11, seed 0: Gaussians
+[07:39:05]     iter   750  loss 2.903e-02  PSNR  18.45 dB  #G 3487
+[07:41:22]     iter  1500  loss 2.879e-02  PSNR  18.16 dB  #G 4201
+[07:43:54]     iter  2250  loss 2.872e-02  PSNR  18.04 dB  #G 4424
+[07:46:27]     iter  3000  loss 2.870e-02  PSNR  17.99 dB  #G 4424
+[07:46:28] [scatter3d]   -> Gaussians 17.99 dB / SSIM 0.659   grid 17.82 dB
+[07:46:28] [scatter3d] summary
+                                  psnr  ssim  rel_l2  n_gauss  n_params  net_params  time_s  psnr_std  ssim_std  n_samples
+experiment receivers method                                                                                               
+B_physics  60        gaussians  18.916  0.67   0.404   4351.5   47866.5     87563.0  600.92     0.869     0.014         10
+[07:46:28] ===== scatter3d finished in 100.6 min. Results in /kaggle/working/thesis1_3d_b/s20_pointmamba/scatter3d
+
+EXIT CODE 0

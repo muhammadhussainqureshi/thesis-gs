@@ -1,0 +1,5 @@
+method,volumes,seeds,PSNR,PSNR SD (volumes),SSIM
+"Gaussians (B+G), no network",10,1,19.323,0.873,0.649
++ PointMamba,10,1,18.916,0.869,0.67
+Voxel grid + sparsity,10,1,18.497,0.738,0.621
+Voxel grid + sparsity + TV (1),10,1,23.689,1.054,0.887

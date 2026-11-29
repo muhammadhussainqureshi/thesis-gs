@@ -1,0 +1,2 @@
+method,volumes,seeds,PSNR,PSNR SD (volumes),SSIM
+"+ Mamba, random order",10,1,26.509,1.832,0.897

@@ -1,0 +1,227 @@
+/usr/bin/python3 /kaggle/working/thesis-gs/bin/thesis-gs --task scatter2d --skip_direct --samples 10 --l1 0.3 --grid_l1 0.3 --bounded --init_from_grid --skip_grid --iters 6000 --data_dir /kaggle/working/data --out /kaggle/working/thesis1_3d_b/steps2d_nonet_6000
+
+[07:46:31] device=cuda  task=scatter2d  out=/kaggle/working/thesis1_3d_b/steps2d_nonet_6000
+[07:46:31] Downloading inv-scatter-test.zip from CaltechDATA ...
+[07:46:33] [scatter2d] 10 samples, shape (128, 128), source: InverseBench inv-scatter-test, physics: InverseBench 2D operator, kernel beta=1.0, bounded=True, PointMamba=none
+[07:46:35] [scatter2d] B physics, 360 receivers (operator check vs InverseBench: 2.0e-07)
+[07:46:35] [scatter2d]   volume 0: grid (sparsity 0.3)
+[07:46:45] [scatter2d]   volume 0, seed 0: Gaussians
+[07:46:52]     iter  1500  loss 1.943e-02  PSNR  28.87 dB  #G 612
+[07:47:00]     iter  3000  loss 1.943e-02  PSNR  27.37 dB  #G 984
+[07:47:10]     iter  4500  loss 1.942e-02  PSNR  37.41 dB  #G 1108
+[07:47:21]     iter  6000  loss 1.942e-02  PSNR  36.91 dB  #G 1108
+[07:47:21] [scatter2d]   -> Gaussians 36.91 dB / SSIM 0.996   grid 34.03 dB
+[07:47:21] [scatter2d]   volume 1: grid (sparsity 0.3)
+[07:47:29] [scatter2d]   volume 1, seed 0: Gaussians
+[07:47:36]     iter  1500  loss 4.849e-02  PSNR  28.94 dB  #G 612
+[07:47:44]     iter  3000  loss 4.847e-02  PSNR  27.50 dB  #G 984
+[07:47:54]     iter  4500  loss 4.847e-02  PSNR  30.43 dB  #G 1108
+[07:48:04]     iter  6000  loss 4.847e-02  PSNR  29.81 dB  #G 1108
+[07:48:04] [scatter2d]   -> Gaussians 29.81 dB / SSIM 0.978   grid 27.74 dB
+[07:48:04] [scatter2d]   volume 2: grid (sparsity 0.3)
+[07:48:13] [scatter2d]   volume 2, seed 0: Gaussians
+[07:48:19]     iter  1500  loss 5.783e-02  PSNR  27.98 dB  #G 613
+[07:48:27]     iter  3000  loss 5.780e-02  PSNR  26.56 dB  #G 985
+[07:48:37]     iter  4500  loss 5.780e-02  PSNR  28.61 dB  #G 1109
+[07:48:48]     iter  6000  loss 5.780e-02  PSNR  28.08 dB  #G 1109
+[07:48:48] [scatter2d]   -> Gaussians 28.08 dB / SSIM 0.970   grid 25.86 dB
+[07:48:48] [scatter2d]   volume 3: grid (sparsity 0.3)
+[07:48:56] [scatter2d]   volume 3, seed 0: Gaussians
+[07:49:03]     iter  1500  loss 5.782e-02  PSNR  27.75 dB  #G 612
+[07:49:11]     iter  3000  loss 5.780e-02  PSNR  25.87 dB  #G 984
+[07:49:21]     iter  4500  loss 5.779e-02  PSNR  29.05 dB  #G 1108
+[07:49:31]     iter  6000  loss 5.779e-02  PSNR  28.43 dB  #G 1108
+[07:49:31] [scatter2d]   -> Gaussians 28.43 dB / SSIM 0.964   grid 25.58 dB
+[07:49:31] [scatter2d]   volume 4: grid (sparsity 0.3)
+[07:49:40] [scatter2d]   volume 4, seed 0: Gaussians
+[07:49:46]     iter  1500  loss 4.350e-02  PSNR  27.60 dB  #G 610
+[07:49:54]     iter  3000  loss 4.348e-02  PSNR  26.82 dB  #G 982
+[07:50:04]     iter  4500  loss 4.348e-02  PSNR  31.03 dB  #G 1106
+[07:50:15]     iter  6000  loss 4.348e-02  PSNR  30.57 dB  #G 1106
+[07:50:15] [scatter2d]   -> Gaussians 30.57 dB / SSIM 0.980   grid 28.26 dB
+[07:50:15] [scatter2d]   volume 5: grid (sparsity 0.3)
+[07:50:23] [scatter2d]   volume 5, seed 0: Gaussians
+[07:50:30]     iter  1500  loss 4.736e-02  PSNR  28.60 dB  #G 599
+[07:50:38]     iter  3000  loss 4.735e-02  PSNR  28.85 dB  #G 971
+[07:50:48]     iter  4500  loss 4.735e-02  PSNR  30.44 dB  #G 1095
+[07:50:58]     iter  6000  loss 4.734e-02  PSNR  29.90 dB  #G 1095
+[07:50:58] [scatter2d]   -> Gaussians 29.90 dB / SSIM 0.980   grid 27.81 dB
+[07:50:58] [scatter2d]   volume 6: grid (sparsity 0.3)
+[07:51:07] [scatter2d]   volume 6, seed 0: Gaussians
+[07:51:13]     iter  1500  loss 3.186e-02  PSNR  28.85 dB  #G 607
+[07:51:21]     iter  3000  loss 3.185e-02  PSNR  27.06 dB  #G 979
+[07:51:31]     iter  4500  loss 3.185e-02  PSNR  33.35 dB  #G 1103
+[07:51:41]     iter  6000  loss 3.185e-02  PSNR  32.96 dB  #G 1103
+[07:51:41] [scatter2d]   -> Gaussians 32.96 dB / SSIM 0.990   grid 30.96 dB
+[07:51:41] [scatter2d]   volume 7: grid (sparsity 0.3)
+[07:51:50] [scatter2d]   volume 7, seed 0: Gaussians
+[07:51:56]     iter  1500  loss 1.804e-02  PSNR  28.59 dB  #G 599
+[07:52:04]     iter  3000  loss 1.804e-02  PSNR  27.52 dB  #G 971
+[07:52:15]     iter  4500  loss 1.804e-02  PSNR  37.68 dB  #G 1094
+[07:52:25]     iter  6000  loss 1.804e-02  PSNR  37.30 dB  #G 1094
+[07:52:25] [scatter2d]   -> Gaussians 37.30 dB / SSIM 0.997   grid 34.45 dB
+[07:52:25] [scatter2d]   volume 8: grid (sparsity 0.3)
+[07:52:33] [scatter2d]   volume 8, seed 0: Gaussians
+[07:52:40]     iter  1500  loss 1.875e-02  PSNR  29.50 dB  #G 602
+[07:52:48]     iter  3000  loss 1.875e-02  PSNR  28.34 dB  #G 974
+[07:52:58]     iter  4500  loss 1.875e-02  PSNR  37.43 dB  #G 1098
+[07:53:08]     iter  6000  loss 1.875e-02  PSNR  37.15 dB  #G 1098
+[07:53:08] [scatter2d]   -> Gaussians 37.15 dB / SSIM 0.997   grid 35.30 dB
+[07:53:08] [scatter2d]   volume 9: grid (sparsity 0.3)
+[07:53:17] [scatter2d]   volume 9, seed 0: Gaussians
+[07:53:23]     iter  1500  loss 3.107e-02  PSNR  29.47 dB  #G 609
+[07:53:31]     iter  3000  loss 3.106e-02  PSNR  29.07 dB  #G 981
+[07:53:41]     iter  4500  loss 3.106e-02  PSNR  34.18 dB  #G 1105
+[07:53:52]     iter  6000  loss 3.106e-02  PSNR  33.72 dB  #G 1105
+[07:53:52] [scatter2d]   -> Gaussians 33.72 dB / SSIM 0.992   grid 31.60 dB
+[07:53:53] [scatter2d] B physics, 180 receivers (operator check vs InverseBench: 2.9e-07)
+[07:53:53] [scatter2d]   volume 0: grid (sparsity 0.3)
+[07:54:01] [scatter2d]   volume 0, seed 0: Gaussians
+[07:54:07]     iter  1500  loss 1.940e-02  PSNR  30.61 dB  #G 612
+[07:54:15]     iter  3000  loss 1.940e-02  PSNR  27.69 dB  #G 983
+[07:54:25]     iter  4500  loss 1.940e-02  PSNR  36.74 dB  #G 1107
+[07:54:35]     iter  6000  loss 1.939e-02  PSNR  36.36 dB  #G 1107
+[07:54:35] [scatter2d]   -> Gaussians 36.36 dB / SSIM 0.995   grid 33.08 dB
+[07:54:35] [scatter2d]   volume 1: grid (sparsity 0.3)
+[07:54:44] [scatter2d]   volume 1, seed 0: Gaussians
+[07:54:50]     iter  1500  loss 4.848e-02  PSNR  29.02 dB  #G 612
+[07:54:58]     iter  3000  loss 4.846e-02  PSNR  26.41 dB  #G 984
+[07:55:08]     iter  4500  loss 4.846e-02  PSNR  29.83 dB  #G 1108
+[07:55:18]     iter  6000  loss 4.846e-02  PSNR  29.25 dB  #G 1108
+[07:55:18] [scatter2d]   -> Gaussians 29.25 dB / SSIM 0.975   grid 26.95 dB
+[07:55:18] [scatter2d]   volume 2: grid (sparsity 0.3)
+[07:55:26] [scatter2d]   volume 2, seed 0: Gaussians
+[07:55:32]     iter  1500  loss 5.782e-02  PSNR  27.94 dB  #G 616
+[07:55:40]     iter  3000  loss 5.780e-02  PSNR  26.37 dB  #G 988
+[07:55:50]     iter  4500  loss 5.780e-02  PSNR  28.21 dB  #G 1112
+[07:56:00]     iter  6000  loss 5.779e-02  PSNR  27.52 dB  #G 1112
+[07:56:00] [scatter2d]   -> Gaussians 27.52 dB / SSIM 0.966   grid 25.40 dB
+[07:56:00] [scatter2d]   volume 3: grid (sparsity 0.3)
+[07:56:09] [scatter2d]   volume 3, seed 0: Gaussians
+[07:56:15]     iter  1500  loss 5.782e-02  PSNR  27.15 dB  #G 613
+[07:56:23]     iter  3000  loss 5.779e-02  PSNR  26.30 dB  #G 985
+[07:56:33]     iter  4500  loss 5.778e-02  PSNR  28.48 dB  #G 1109
+[07:56:43]     iter  6000  loss 5.778e-02  PSNR  27.84 dB  #G 1109
+[07:56:43] [scatter2d]   -> Gaussians 27.84 dB / SSIM 0.960   grid 25.08 dB
+[07:56:43] [scatter2d]   volume 4: grid (sparsity 0.3)
+[07:56:51] [scatter2d]   volume 4, seed 0: Gaussians
+[07:56:57]     iter  1500  loss 4.349e-02  PSNR  27.85 dB  #G 607
+[07:57:05]     iter  3000  loss 4.347e-02  PSNR  27.39 dB  #G 979
+[07:57:15]     iter  4500  loss 4.347e-02  PSNR  30.70 dB  #G 1103
+[07:57:25]     iter  6000  loss 4.347e-02  PSNR  30.14 dB  #G 1103
+[07:57:25] [scatter2d]   -> Gaussians 30.14 dB / SSIM 0.978   grid 27.50 dB
+[07:57:25] [scatter2d]   volume 5: grid (sparsity 0.3)
+[07:57:34] [scatter2d]   volume 5, seed 0: Gaussians
+[07:57:40]     iter  1500  loss 4.735e-02  PSNR  28.66 dB  #G 602
+[07:57:48]     iter  3000  loss 4.734e-02  PSNR  28.20 dB  #G 974
+[07:57:58]     iter  4500  loss 4.733e-02  PSNR  29.88 dB  #G 1098
+[07:58:08]     iter  6000  loss 4.733e-02  PSNR  29.24 dB  #G 1098
+[07:58:08] [scatter2d]   -> Gaussians 29.24 dB / SSIM 0.977   grid 27.34 dB
+[07:58:08] [scatter2d]   volume 6: grid (sparsity 0.3)
+[07:58:16] [scatter2d]   volume 6, seed 0: Gaussians
+[07:58:22]     iter  1500  loss 3.183e-02  PSNR  28.26 dB  #G 607
+[07:58:30]     iter  3000  loss 3.183e-02  PSNR  27.32 dB  #G 978
+[07:58:40]     iter  4500  loss 3.183e-02  PSNR  32.92 dB  #G 1102
+[07:58:50]     iter  6000  loss 3.182e-02  PSNR  32.53 dB  #G 1102
+[07:58:50] [scatter2d]   -> Gaussians 32.53 dB / SSIM 0.989   grid 29.79 dB
+[07:58:50] [scatter2d]   volume 7: grid (sparsity 0.3)
+[07:58:59] [scatter2d]   volume 7, seed 0: Gaussians
+[07:59:05]     iter  1500  loss 1.801e-02  PSNR  29.75 dB  #G 600
+[07:59:13]     iter  3000  loss 1.801e-02  PSNR  27.96 dB  #G 972
+[07:59:23]     iter  4500  loss 1.801e-02  PSNR  36.96 dB  #G 1095
+[07:59:33]     iter  6000  loss 1.800e-02  PSNR  36.52 dB  #G 1095
+[07:59:33] [scatter2d]   -> Gaussians 36.52 dB / SSIM 0.996   grid 33.46 dB
+[07:59:33] [scatter2d]   volume 8: grid (sparsity 0.3)
+[07:59:41] [scatter2d]   volume 8, seed 0: Gaussians
+[07:59:48]     iter  1500  loss 1.873e-02  PSNR  30.88 dB  #G 597
+[07:59:55]     iter  3000  loss 1.873e-02  PSNR  28.90 dB  #G 969
+[08:00:05]     iter  4500  loss 1.873e-02  PSNR  37.19 dB  #G 1093
+[08:00:15]     iter  6000  loss 1.873e-02  PSNR  36.75 dB  #G 1093
+[08:00:15] [scatter2d]   -> Gaussians 36.75 dB / SSIM 0.997   grid 34.37 dB
+[08:00:15] [scatter2d]   volume 9: grid (sparsity 0.3)
+[08:00:23] [scatter2d]   volume 9, seed 0: Gaussians
+[08:00:30]     iter  1500  loss 3.105e-02  PSNR  31.04 dB  #G 611
+[08:00:37]     iter  3000  loss 3.105e-02  PSNR  27.95 dB  #G 983
+[08:00:47]     iter  4500  loss 3.104e-02  PSNR  33.91 dB  #G 1107
+[08:00:57]     iter  6000  loss 3.104e-02  PSNR  33.40 dB  #G 1107
+[08:00:57] [scatter2d]   -> Gaussians 33.40 dB / SSIM 0.991   grid 30.24 dB
+[08:00:58] [scatter2d] B physics, 60 receivers (operator check vs InverseBench: 1.9e-07)
+[08:00:58] [scatter2d]   volume 0: grid (sparsity 0.3)
+[08:01:06] [scatter2d]   volume 0, seed 0: Gaussians
+[08:01:12]     iter  1500  loss 1.934e-02  PSNR  29.00 dB  #G 609
+[08:01:20]     iter  3000  loss 1.935e-02  PSNR  27.82 dB  #G 965
+[08:01:30]     iter  4500  loss 1.933e-02  PSNR  34.20 dB  #G 1073
+[08:01:40]     iter  6000  loss 1.933e-02  PSNR  33.62 dB  #G 1073
+[08:01:40] [scatter2d]   -> Gaussians 33.62 dB / SSIM 0.985   grid 30.26 dB
+[08:01:40] [scatter2d]   volume 1: grid (sparsity 0.3)
+[08:01:48] [scatter2d]   volume 1, seed 0: Gaussians
+[08:01:54]     iter  1500  loss 4.840e-02  PSNR  26.79 dB  #G 607
+[08:02:02]     iter  3000  loss 4.838e-02  PSNR  26.72 dB  #G 973
+[08:02:12]     iter  4500  loss 4.838e-02  PSNR  26.28 dB  #G 1096
+[08:02:22]     iter  6000  loss 4.838e-02  PSNR  25.71 dB  #G 1096
+[08:02:22] [scatter2d]   -> Gaussians 25.71 dB / SSIM 0.940   grid 24.40 dB
+[08:02:22] [scatter2d]   volume 2: grid (sparsity 0.3)
+[08:02:30] [scatter2d]   volume 2, seed 0: Gaussians
+[08:02:36]     iter  1500  loss 5.775e-02  PSNR  23.54 dB  #G 613
+[08:02:44]     iter  3000  loss 5.772e-02  PSNR  22.46 dB  #G 984
+[08:02:54]     iter  4500  loss 5.772e-02  PSNR  21.50 dB  #G 1107
+[08:03:04]     iter  6000  loss 5.771e-02  PSNR  20.82 dB  #G 1107
+[08:03:04] [scatter2d]   -> Gaussians 20.82 dB / SSIM 0.853   grid 20.41 dB
+[08:03:04] [scatter2d]   volume 3: grid (sparsity 0.3)
+[08:03:12] [scatter2d]   volume 3, seed 0: Gaussians
+[08:03:18]     iter  1500  loss 5.772e-02  PSNR  23.41 dB  #G 610
+[08:03:26]     iter  3000  loss 5.770e-02  PSNR  22.17 dB  #G 980
+[08:03:36]     iter  4500  loss 5.769e-02  PSNR  21.14 dB  #G 1102
+[08:03:46]     iter  6000  loss 5.768e-02  PSNR  20.42 dB  #G 1102
+[08:03:46] [scatter2d]   -> Gaussians 20.42 dB / SSIM 0.802   grid 19.89 dB
+[08:03:46] [scatter2d]   volume 4: grid (sparsity 0.3)
+[08:03:54] [scatter2d]   volume 4, seed 0: Gaussians
+[08:04:00]     iter  1500  loss 4.343e-02  PSNR  26.32 dB  #G 609
+[08:04:08]     iter  3000  loss 4.341e-02  PSNR  25.72 dB  #G 978
+[08:04:18]     iter  4500  loss 4.340e-02  PSNR  26.67 dB  #G 1101
+[08:04:28]     iter  6000  loss 4.340e-02  PSNR  26.12 dB  #G 1101
+[08:04:28] [scatter2d]   -> Gaussians 26.12 dB / SSIM 0.941   grid 24.43 dB
+[08:04:28] [scatter2d]   volume 5: grid (sparsity 0.3)
+[08:04:36] [scatter2d]   volume 5, seed 0: Gaussians
+[08:04:43]     iter  1500  loss 4.733e-02  PSNR  27.11 dB  #G 600
+[08:04:50]     iter  3000  loss 4.731e-02  PSNR  26.53 dB  #G 969
+[08:05:00]     iter  4500  loss 4.731e-02  PSNR  26.30 dB  #G 1093
+[08:05:10]     iter  6000  loss 4.730e-02  PSNR  25.63 dB  #G 1093
+[08:05:10] [scatter2d]   -> Gaussians 25.63 dB / SSIM 0.949   grid 23.64 dB
+[08:05:10] [scatter2d]   volume 6: grid (sparsity 0.3)
+[08:05:18] [scatter2d]   volume 6, seed 0: Gaussians
+[08:05:24]     iter  1500  loss 3.175e-02  PSNR  27.00 dB  #G 610
+[08:05:32]     iter  3000  loss 3.174e-02  PSNR  25.81 dB  #G 976
+[08:05:42]     iter  4500  loss 3.173e-02  PSNR  30.75 dB  #G 1094
+[08:05:52]     iter  6000  loss 3.173e-02  PSNR  30.35 dB  #G 1094
+[08:05:52] [scatter2d]   -> Gaussians 30.35 dB / SSIM 0.970   grid 26.73 dB
+[08:05:52] [scatter2d]   volume 7: grid (sparsity 0.3)
+[08:06:00] [scatter2d]   volume 7, seed 0: Gaussians
+[08:06:06]     iter  1500  loss 1.793e-02  PSNR  28.97 dB  #G 599
+[08:06:14]     iter  3000  loss 1.794e-02  PSNR  27.65 dB  #G 961
+[08:06:23]     iter  4500  loss 1.793e-02  PSNR  34.83 dB  #G 1074
+[08:06:33]     iter  6000  loss 1.792e-02  PSNR  34.15 dB  #G 1074
+[08:06:33] [scatter2d]   -> Gaussians 34.15 dB / SSIM 0.990   grid 30.02 dB
+[08:06:33] [scatter2d]   volume 8: grid (sparsity 0.3)
+[08:06:41] [scatter2d]   volume 8, seed 0: Gaussians
+[08:06:48]     iter  1500  loss 1.866e-02  PSNR  29.69 dB  #G 601
+[08:06:55]     iter  3000  loss 1.867e-02  PSNR  27.59 dB  #G 958
+[08:07:05]     iter  4500  loss 1.865e-02  PSNR  34.10 dB  #G 1073
+[08:07:15]     iter  6000  loss 1.865e-02  PSNR  33.40 dB  #G 1073
+[08:07:15] [scatter2d]   -> Gaussians 33.40 dB / SSIM 0.989   grid 30.23 dB
+[08:07:15] [scatter2d]   volume 9: grid (sparsity 0.3)
+[08:07:23] [scatter2d]   volume 9, seed 0: Gaussians
+[08:07:29]     iter  1500  loss 3.098e-02  PSNR  30.12 dB  #G 607
+[08:07:37]     iter  3000  loss 3.098e-02  PSNR  28.00 dB  #G 977
+[08:07:47]     iter  4500  loss 3.097e-02  PSNR  31.28 dB  #G 1101
+[08:07:57]     iter  6000  loss 3.097e-02  PSNR  30.71 dB  #G 1101
+[08:07:57] [scatter2d]   -> Gaussians 30.71 dB / SSIM 0.984   grid 27.60 dB
+[08:07:57] [scatter2d] summary
+                                  psnr   ssim  rel_l2  n_gauss  n_params  net_params  time_s  psnr_std  ssim_std  n_samples
+experiment receivers method                                                                                                
+B_physics  60        gaussians  28.094  0.940   0.157   1091.4    6548.4         0.0   41.89     5.108     0.064         10
+           180       gaussians  31.956  0.982   0.095   1103.4    6620.4         0.0   42.46     3.654     0.013         10
+           360       gaussians  32.483  0.984   0.090   1103.4    6620.4         0.0   43.50     3.647     0.012         10
+[08:07:57] ===== scatter2d finished in 21.4 min. Results in /kaggle/working/thesis1_3d_b/steps2d_nonet_6000/scatter2d
+
+EXIT CODE 0

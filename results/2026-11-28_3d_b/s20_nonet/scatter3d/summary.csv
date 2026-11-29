@@ -1,0 +1,4 @@
+experiment,receivers,method,psnr,ssim,rel_l2,n_gauss,n_params,net_params,time_s,psnr_std,ssim_std,n_samples
+B_physics,60,gaussians,19.323,0.649,0.386,5348.3,58831.3,0.0,607.14,0.873,0.012,10
+B_physics,60,grid_baseline,18.497,0.621,0.424,0.0,524288.0,,60.08,0.738,0.014,10
+B_physics,60,grid_tv1,23.689,0.887,0.234,0.0,524288.0,,60.63,1.054,0.035,10

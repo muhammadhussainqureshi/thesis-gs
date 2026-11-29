@@ -1,0 +1,38 @@
+/usr/bin/python3 /kaggle/working/thesis-gs/bin/thesis-gs --task scatter3d --physics born3d --skip_direct --volumes /tmp/cytopacq --crop 0.5 --receivers 60 --l1 0.3 --grid_l1 0.3 --noise_rel 0.1 --samples 2 --skip_gauss --grid_tv 0.01 0.03 0.1 0.3 1 3 --data_dir /kaggle/working/data --out /kaggle/working/thesis1_3d_b/s20_tune_tv
+
+[03:59:49] device=cuda  task=scatter3d  out=/kaggle/working/thesis1_3d_b/s20_tune_tv
+[03:59:49]   found 30 image files in /tmp/cytopacq, e.g. ['BBBC024_v1_c00_highSNR_foreground/image-labels_0000.ics', 'BBBC024_v1_c00_highSNR_foreground/image-labels_0001.ics', 'BBBC024_v1_c00_highSNR_foreground/image-labels_0002.ics']
+[03:59:50]   first file shape (129, 565, 807), dtype uint16
+[03:59:51]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0000.ics -> (32, 128, 128), foreground 9.3%
+[03:59:53]   loaded BBBC024_v1_c00_highSNR_foreground/image-labels_0001.ics -> (32, 128, 128), foreground 7.3%
+[03:59:53] [scatter3d] 2 samples, shape (32, 128, 128), source: CytoPacq volumes 0..1 from /tmp/cytopacq, physics: true 3D Born, 60 transmitters, kernel beta=1.0, bounded=False, PointMamba=none
+[03:59:57] [scatter3d] B physics, 60 receivers, 3600 measurements for 524288 voxels (adjoint check: 3.0e-06)
+[03:59:57] [scatter3d]   volume 0: grid (sparsity 0.3)
+[04:00:59] [scatter3d]   -> grid 17.74 dB / SSIM 0.620
+[04:01:59] [scatter3d]   -> grid + TV 0.01: 18.50 dB / SSIM 0.640
+[04:03:00] [scatter3d]   -> grid + TV 0.03: 19.41 dB / SSIM 0.662
+[04:04:00] [scatter3d]   -> grid + TV 0.1: 20.81 dB / SSIM 0.720
+[04:05:01] [scatter3d]   -> grid + TV 0.3: 22.27 dB / SSIM 0.854
+[04:06:01] [scatter3d]   -> grid + TV 1: 22.60 dB / SSIM 0.877
+[04:07:02] [scatter3d]   -> grid + TV 3: 20.29 dB / SSIM 0.701
+[04:07:02] [scatter3d]   volume 1: grid (sparsity 0.3)
+[04:08:03] [scatter3d]   -> grid 19.16 dB / SSIM 0.642
+[04:09:03] [scatter3d]   -> grid + TV 0.01: 20.00 dB / SSIM 0.657
+[04:10:04] [scatter3d]   -> grid + TV 0.03: 20.93 dB / SSIM 0.678
+[04:11:04] [scatter3d]   -> grid + TV 0.1: 22.32 dB / SSIM 0.730
+[04:12:05] [scatter3d]   -> grid + TV 0.3: 23.72 dB / SSIM 0.840
+[04:13:05] [scatter3d]   -> grid + TV 1: 24.37 dB / SSIM 0.915
+[04:14:06] [scatter3d]   -> grid + TV 3: 22.50 dB / SSIM 0.786
+[04:14:06] [scatter3d] summary
+                                      psnr   ssim  rel_l2  n_gauss  n_params  time_s  psnr_std  ssim_std  n_samples
+experiment receivers method                                                                                        
+B_physics  60        grid_baseline  18.449  0.631   0.421      0.0  524288.0   60.45     1.008     0.015          2
+                     grid_tv0.01    19.248  0.648   0.384      0.0  524288.0   60.40     1.060     0.012          2
+                     grid_tv0.03    20.168  0.670   0.345      0.0  524288.0   60.60     1.077     0.012          2
+                     grid_tv0.1     21.564  0.725   0.294      0.0  524288.0   60.60     1.070     0.007          2
+                     grid_tv0.3     22.995  0.847   0.249      0.0  524288.0   60.60     1.028     0.010          2
+                     grid_tv1       23.485  0.896   0.236      0.0  524288.0   60.60     1.248     0.026          2
+                     grid_tv3       21.393  0.743   0.300      0.0  524288.0   60.60     1.566     0.060          2
+[04:14:06] ===== scatter3d finished in 14.3 min. Results in /kaggle/working/thesis1_3d_b/s20_tune_tv/scatter3d
+
+EXIT CODE 0
