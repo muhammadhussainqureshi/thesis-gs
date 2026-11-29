@@ -26,7 +26,7 @@ Gaussians or by being trained across scenes, not when it is one more set of free
   \item The same forward model generates and inverts the measurements (``inverse crime''): the true 3D model is the
   linear first Born approximation in both, so model error is not tested; multiple scattering is not modelled.
   \item Most 3D comparisons use three volumes; the controls of Section~\ref{sec:3dcontrols} use ten volumes at 60
-  receivers and one noise level. Only the grid received a tuned edge (TV) prior; an equivalent prior for Gaussians was
+  receivers and two noise levels (SNR 34 and 20\,dB). Only the grid received a tuned edge (TV) prior; an equivalent prior for Gaussians was
   not tested.
   \item Most results use three to ten samples per setting; differences of a few tenths of a dB are not significant.
   The flow comparison uses 5 flows $\times$ 3 seeds of one flow configuration.

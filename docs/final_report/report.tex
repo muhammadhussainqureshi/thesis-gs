@@ -1,0 +1,193 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}}{}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{float}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{keybox}[1]{enhanced, breakable, colback=blue!5, colframe=blue!60!black, fonttitle=\bfseries,
+  title={#1}, left=6pt, right=6pt, top=4pt, bottom=4pt}
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\title{\textbf{Response to the Feedback of 21 November 2026}\\[4pt]
+\large Controlled experiments for flow reconstruction and 3D inverse scattering}
+\author{Muhammad Hussain Qureshi (MSDS25010)\\
+Advisor: Dr.\ Ali Murtaza\\
+Faculty of Sciences, Information Technology University, Lahore}
+\date{November 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{keybox}{Summary}
+\begin{itemize}
+\item \textbf{Flow (step 1).} Under the criterion fixed before the runs, \textbf{Mamba does not win}. With matched size,
+tuned smoothness and 5 flows $\times$ 3 seeds, Mamba beats the MLP ($+2.42$\,dB) but not a GRU of the same size
+($-0.46$\,dB, CI includes 0). Temporal regularisation with a recurrent reading of each trajectory explains the gain. A
+non-learned interpolation baseline is the best model on PSNR.
+\item \textbf{3D.} PointMamba is a \textbf{null result}: it lowers PSNR on every volume ($-0.36$\,dB at SNR 34\,dB,
+$-0.41$\,dB at 20\,dB), exactly like Mamba over a random order and a per-Gaussian MLP. Bounded Gaussians beat a
+sparsity-regularised grid on every volume, but a \textbf{TV-regularised grid beats the Gaussians} on every volume
+($+2.0$\,dB at 34\,dB, $+4.4$\,dB at 20\,dB). As you suggested, the Gaussians-vs-grid claim is reframed: the Gaussians'
+advantage is compactness ($\approx$9$\times$ fewer parameters), not accuracy.
+\item \textbf{Thesis.} The flow section, related work, 3D chapter, limitations, abstract and research-question answers
+are updated; ``+2.8\,dB over MLP'' is removed from the slides and poster.
+\end{itemize}
+\end{keybox}
+
+\section{Flow reconstruction from sparse observations (your section 1)}
+\paragraph{Clarifications (sent on Nov 22).} The MLP already had the same smoothness term in the earlier runs; the
+term is $\lambda_T\,\mathrm{mean}\lVert\Delta\theta(t{+}1)-\Delta\theta(t)\rVert^2$ on the deformation offsets. Mamba
+replaces the deformation network and scans causally. $Re=200$ is the inverse dimensionless viscosity of the
+InverseBench solver on a $2\pi$-periodic domain; $\Delta t\approx0.25$ eddy turnover times; the 5 flows are 5
+initial fields of the same configuration. The 10\% mask is drawn independently for each frame and is identical for all models.
+
+\paragraph{Design.} MLP (69{,}131 parameters), GRU (68{,}913) and Mamba (69{,}062) with the same inputs and output
+head, 3000 iterations each. $\lambda_T\in\{0,0.3,1,3\}$ chosen per model on validation frames 8 and 16 (flows 0--1);
+test frames 2, 6, 10, 14, 18 never used for selection. Criterion: Mamba wins if it is $\ge1$\,dB better than both the
+MLP and the GRU, with the 95\% CI of each paired difference above zero.
+
+\begin{table}[H]
+\centering
+\caption{Flow, 10\% observed, PSNR (dB) on unseen frames; 5 flows $\times$ 3 seeds (interpolation: 5 flows).
+Observed/unobserved pixels refer to training frames.}
+\begin{tabular}{lcccccc}
+\toprule
+Model & $\lambda_T$ & Test PSNR & Observed px & Unobserved px & Spectrum err. & min/run \\
+\midrule
+Interpolation & -- & \textbf{27.36} & exact & 26.38 & 0.421 & 0.01 \\
+GRU & 0.3 & 26.38 & 32.25 & 26.38 & 0.072 & 3.8 \\
+Mamba & 1.0 & 25.92 & 36.22 & \textbf{28.89} & \textbf{0.046} & 36.7 \\
+MLP & 0.3 & 23.50 & 28.66 & 24.08 & 0.103 & 3.1 \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{lccc}
+\toprule
+Paired difference (per flow) & Mean (dB) & 95\% CI & Flows \\
+\midrule
+Mamba $-$ MLP & $+2.42$ & $[+1.61, +3.23]$ & 5/5 \\
+Mamba $-$ GRU & $-0.46$ & $[-1.73, +0.80]$ & 1/5 \\
+Interpolation $-$ Mamba & $+1.44$ & $[+0.78, +2.10]$ & 5/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Your other points.} \emph{Error split:} the error at $t=0$ and $t=20$ is on the unobserved pixels, while the
+observed pixels there are fitted well (GRU $\approx$31\,dB), so it is not underfitting
+(Figure~\ref{fig:frames}). \emph{Ceiling} (all pixels observed, 2 flows): interpolation 34.0, GRU 33.3, MLP 29.0, Mamba
+27.9\,dB. \emph{Spectrum and enstrophy:} networks follow the true spectrum to $k\approx25$; interpolation is too smooth
+beyond $k\approx10$; enstrophy ratios 0.98 (networks) and 0.93 (interpolation). As agreed, the observation-rate sweep
+and longer sequences were not run, since Mamba did not pass step 1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.42\linewidth]{recon_flow0.png}\hfill
+\begin{minipage}[b]{0.55\linewidth}
+\includegraphics[width=\linewidth]{per_frame.png}\\[2pt]
+\centering\includegraphics[width=0.6\linewidth]{spectra.png}
+\end{minipage}
+\caption{Left: flow 0, 10\% observed; rows: truth, interpolation, MLP, GRU, Mamba (frames 2, 10, 18 never observed).
+Right: error split per frame, and energy spectrum on unseen frames.}
+\label{fig:frames}
+\end{figure}
+
+\section{3D inverse scattering (your section 2)}
+\paragraph{Design.} True 3D Born model, BBBC024 phantom volumes, 60 receivers. Volumes 0--1 only for tuning the TV
+weight; volumes 2--11 for testing. Noise: complex Gaussian on the measured field, $\sigma$ = 2\% (SNR 34\,dB) or 10\%
+(SNR 20\,dB) of the rms measurement. Bounded, grid-initialised Gaussians; every variant runs 3000 iterations from the
+same grid initialisation (PointMamba was never trained on top of a converged model).
+
+\begin{table}[H]
+\centering
+\caption{3D, 10 test volumes, PSNR (dB) / SSIM. Two seeds for ``no network'' and PointMamba at 34\,dB (seeds differ
+by 0.04\,dB on average), one otherwise. TV weight tuned per noise level: 0.1 (34\,dB), 1 (20\,dB).}
+\begin{tabular}{lccc}
+\toprule
+Method & Parameters & SNR 34\,dB & SNR 20\,dB \\
+\midrule
+Voxel grid + sparsity + TV & 524k & \textbf{28.82} / \textbf{0.974} & \textbf{23.69} / \textbf{0.887} \\
+Gaussians, no network & $\approx$60k & 26.85 / 0.899 & 19.32 / 0.649 \\
+\quad + per-Gaussian MLP & +15k & 26.61 / 0.900 & -- \\
+\quad + Mamba, random order & +87k & 26.51 / 0.897 & -- \\
+\quad + PointMamba & +88k & 26.49 / 0.897 & 18.92 / 0.670 \\
+Voxel grid + sparsity & 524k & 25.69 / 0.867 & 18.50 / 0.621 \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\begin{tabular}{llccc}
+\toprule
+SNR & Paired difference (per volume) & Mean (dB) & 95\% CI & Volumes \\
+\midrule
+34\,dB & PointMamba $-$ no network & $-0.36$ & $[-0.45, -0.28]$ & 0/10 \\
+ & Random order $-$ no network & $-0.34$ & $[-0.45, -0.23]$ & 0/10 \\
+ & Random order $-$ PointMamba & $+0.02$ & $[-0.10, +0.14]$ & 8/10 \\
+ & Per-Gaussian MLP $-$ no network & $-0.24$ & $[-0.42, -0.06]$ & 1/10 \\
+ & Gaussians $-$ grid + sparsity & $+1.16$ & $[+0.94, +1.37]$ & 10/10 \\
+ & Gaussians $-$ grid + sparsity + TV & $-1.97$ & $[-2.35, -1.59]$ & 0/10 \\
+20\,dB & PointMamba $-$ no network & $-0.41$ & $[-0.46, -0.36]$ & 0/10 \\
+ & Gaussians $-$ grid + sparsity & $+0.83$ & $[+0.72, +0.93]$ & 10/10 \\
+ & Gaussians $-$ grid + sparsity + TV & $-4.37$ & $[-4.53, -4.20]$ & 0/10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{born3d_snr34.png}\hfill
+\includegraphics[width=0.49\linewidth]{born3d_snr20.png}
+\caption{Volume 2, middle slice, 60 receivers: truth, Gaussians and the sparsity-regularised grid at SNR 34\,dB (left)
+and 20\,dB (right). (The TV grid was not saved as an image.)}
+\end{figure}
+
+\paragraph{Answers to your points.}
+\begin{itemize}
+\item \emph{Null result for Mamba.} Presented as such, with the explanation you endorsed: a per-scene correction of
+free Gaussians adds no constraint. The random-order control matches PointMamba, so serialisation does not matter
+either.
+\item \emph{Matched budget.} All variants already had the same 3000 iterations from the same initialisation. As an extra
+check, doubling the iterations of the network-free model (2D, 10 cells) lowers PSNR by 1.9--2.4\,dB; part of this comes
+from the longer densification phase ($\approx$1100 instead of 670 Gaussians). More optimisation alone does not help.
+\item \emph{TV grid.} It closes and reverses the gap, so the claim is reframed: bounded Gaussians beat a
+sparsity-regularised grid with $\approx$9$\times$ fewer parameters, but a grid with an edge prior is more accurate, the
+more so at higher noise. Only the grid received a tuned edge prior; a TV-like prior on the Gaussian field is listed as
+the fair next test.
+\item \emph{Noise.} Stated on the complex field at 34 and 20\,dB SNR (not on intensity; BBBC024 low-SNR images not used).
+\item \emph{Wording.} ``Real'' removed; BBBC024 described as synthetic phantoms; limitations listed separately (synthetic
+objects; the same Born model generates and inverts the data).
+\end{itemize}
+
+\section{Related work and wording (your section 3)}
+Added: 4DSTR (Liu et al., AAAI 2026), which applies Mamba to temporal Gaussian attributes and compares it with GRU and
+attention; Gamba (Shen et al., IEEE TPAMI 2025); and Gaussians on their Way (Deng and Luo, arXiv 2412.00333), whose
+state-space part is a Kalman-style filter, not Mamba. The thesis states what differs here: sparse observation of a
+physical field, and when a correction network can act as a prior. The section is now called ``Flow reconstruction
+from sparse observations'' and describes 2D fields over time with a 4DGS-style deformation model.
+
+\section{Your three questions}
+\begin{enumerate}
+\item \emph{3D as an honest negative result for Mamba:} done, with 10 volumes, 2 seeds, two noise levels and all
+controls. No new 3D architecture; generative or cross-volume Mamba is in the Thesis II plan.
+\item \emph{Flow:} the MLP + smoothness control decided it: temporal regularisation drives the gain. I would be
+grateful for the committee's view on this framing.
+\item \emph{Freeze:} methods, related work, the 3D chapter and the flow section are now written with these results.
+\end{enumerate}
+
+\paragraph{Materials.} Updated thesis: \texttt{docs/thesis/main.pdf} (51 pages). Code and all results:
+\url{https://github.com/muhammadhussainqureshi/thesis-gs}; results in \texttt{results/} (folders
+\texttt{2026-11-24\_step1}, \texttt{2026-11-27\_3d\_a} and \texttt{2026-11-28\_3d\_b}). Every number here can be
+regenerated with
+\texttt{bin/ns4d\_step1\_report.py} and \texttt{bin/scatter3d\_report.py}.
+
+\end{document}

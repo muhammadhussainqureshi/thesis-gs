@@ -17,6 +17,7 @@ Muhammad Hussain Qureshi (MSDS25010); advisor Dr. Ali Murtaza.
 | Item | Where |
 |---|---|
 | Thesis document (LaTeX + PDF) | [`docs/thesis/`](docs/thesis/) (`main.pdf`) |
+| Final report on the advisor's Nov 21 feedback (flow + 3D controls) | [`docs/final_report/`](docs/final_report/) (`report.pdf`) |
 | Step-1 report: Mamba vs MLP vs GRU (flow) | [`docs/step1_report/`](docs/step1_report/) (`report.pdf`) |
 | Progress report and meeting briefs | [`docs/progress_report/`](docs/progress_report/), [`docs/meeting_brief/`](docs/meeting_brief/), [`docs/mamba_brief/`](docs/mamba_brief/), [`docs/mamba3d_plan/`](docs/mamba3d_plan/) |
 | Code | [`src/thesis_gs/`](src/thesis_gs/), [`bin/`](bin/) |
@@ -29,16 +30,17 @@ Muhammad Hussain Qureshi (MSDS25010); advisor Dr. Ali Murtaza.
 density 1 − exp(−Σ) and initialising from the grid makes them beat a *sparsity-regularised* grid under the true 3D model
 on every volume with about 9× fewer parameters. A grid with a tuned *total-variation* prior is more accurate still:
 
-| True 3D Born, 10 BBBC024 test volumes, 60 receivers, SNR 34 dB | PSNR | SSIM |
+| True 3D Born, 10 BBBC024 test volumes, 60 receivers (PSNR dB) | SNR 34 dB | SNR 20 dB |
 |---|---|---|
-| Voxel grid + sparsity + TV (λ_TV = 0.1, tuned on separate volumes) | **28.82** | **0.974** |
-| Bounded grid-initialised Gaussians (≈60k params, 2 seeds) | 26.85 | 0.899 |
-| + per-Gaussian MLP correction | 26.61 | 0.900 |
-| + PointMamba correction | 26.49 | 0.897 |
-| Voxel grid + sparsity (524k params) | 25.69 | 0.867 |
+| Voxel grid + sparsity + TV (weight tuned on separate volumes) | **28.82** | **23.69** |
+| Bounded grid-initialised Gaussians (≈60k params) | 26.85 | 19.32 |
+| + per-Gaussian MLP correction | 26.61 | – |
+| + Mamba over a random order | 26.51 | – |
+| + PointMamba correction | 26.49 | 18.92 |
+| Voxel grid + sparsity (524k params) | 25.69 | 18.50 |
 
-Paired over volumes: Gaussians − sparsity grid +1.16 dB (10/10); Gaussians − TV grid −1.97 dB (0/10);
-PointMamba − no network −0.36 dB (0/10). A per-scene correction network on free Gaussians adds no constraint.
+Paired over volumes (SNR 34 / 20 dB): Gaussians − sparsity grid +1.16 / +0.83 dB (10/10); Gaussians − TV grid
+−1.97 / −4.37 dB (0/10); PointMamba − no network −0.36 / −0.41 dB (0/10); random order = PointMamba. A per-scene correction network on free Gaussians adds no constraint.
 Adaptive densification grows "ghost" objects in the operator's null space unless a sparsity term is used.
 
 **Flow reconstruction.** A deformation model adds about 10 dB over static Gaussians. Controlled comparison

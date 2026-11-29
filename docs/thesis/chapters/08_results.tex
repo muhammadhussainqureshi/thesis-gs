@@ -441,27 +441,29 @@ flows), consistent with the 3D finding.
 \label{sec:3dcontrols}
 The 3D comparisons above use three volumes and a grid regularised only by sparsity. To test them, the true 3D model was
 run on ten further BBBC024 volumes (volumes 2--11; volumes 0--1 were used only to tune the new prior) at 60 receivers,
-with complex Gaussian noise on the measured field at 2\% of its rms value (SNR 34\,dB). Bounded, grid-initialised
-Gaussians were fitted with two seeds, alone and with a PointMamba or per-Gaussian MLP correction network, all for 3000
-iterations from the same grid initialisation. A second baseline adds a total-variation (TV) term to the sparsity-regularised
+with complex Gaussian noise on the measured field at 2\% of its rms value (SNR 34\,dB) and, as a second setting, at
+10\% (SNR 20\,dB). Bounded, grid-initialised Gaussians were fitted alone (two seeds at 34\,dB) and with a PointMamba
+correction network, a per-Gaussian MLP or Mamba over a random order of the patches, all for 3000 iterations from the
+same grid initialisation. A second baseline adds a total-variation (TV) term to the sparsity-regularised
 grid; its weight $\lambda_{\mathrm{TV}}\in\{0.01, 0.03, 0.1, 0.3, 1, 3\}$ was chosen on the tuning volumes
-($\lambda_{\mathrm{TV}}=0.1$: 28.4\,dB there, against 25.7\,dB without TV). The choice of seed changes the Gaussian
+separately for each noise level ($\lambda_{\mathrm{TV}}=0.1$ at 34\,dB and $\lambda_{\mathrm{TV}}=1$ at 20\,dB). The choice of seed changes the Gaussian
 results by only 0.04\,dB on average.
 
 \begin{table}[htbp]
   \centering
-  \caption{3D controls: true 3D model, 10 BBBC024 test volumes, 60 receivers, SNR 34\,dB (PSNR dB / SSIM).
-  Gaussians: bounded and grid-initialised; seeds averaged.}
+  \caption{3D controls: true 3D model, 10 BBBC024 test volumes, 60 receivers (PSNR dB / SSIM). Gaussians: bounded
+  and grid-initialised; seeds averaged (two seeds for ``no network'' and PointMamba at 34\,dB, one otherwise).}
   \label{tab:3dcontrols}
-  \begin{tabular}{lccc}
+  \begin{tabular}{lcc}
     \toprule
-    Method & Seeds & PSNR & SSIM \\
+    Method & SNR 34\,dB & SNR 20\,dB \\
     \midrule
-    Voxel grid + sparsity + TV ($\lambda_{\mathrm{TV}}=0.1$) & -- & \textbf{28.82} & \textbf{0.974} \\
-    Gaussians, no network & 2 & 26.85 & 0.899 \\
-    \quad + per-Gaussian MLP & 1 & 26.61 & 0.900 \\
-    \quad + PointMamba & 2 & 26.49 & 0.897 \\
-    Voxel grid + sparsity & -- & 25.69 & 0.867 \\
+    Voxel grid + sparsity + TV (tuned) & \textbf{28.82} / \textbf{0.974} & \textbf{23.69} / \textbf{0.887} \\
+    Gaussians, no network & 26.85 / 0.899 & 19.32 / 0.649 \\
+    \quad + per-Gaussian MLP & 26.61 / 0.900 & -- \\
+    \quad + Mamba, random order & 26.51 / 0.897 & -- \\
+    \quad + PointMamba & 26.49 / 0.897 & 18.92 / 0.670 \\
+    Voxel grid + sparsity & 25.69 / 0.867 & 18.50 / 0.621 \\
     \bottomrule
   \end{tabular}
 
@@ -470,19 +472,30 @@ results by only 0.04\,dB on average.
     \toprule
     Paired difference (per volume) & Mean (dB) & 95\% CI & Volumes where the first is better \\
     \midrule
+    \multicolumn{4}{l}{\emph{SNR 34\,dB}} \\
     PointMamba $-$ no network & $-0.36$ & $[-0.45, -0.28]$ & 0/10 \\
+    Random order $-$ no network & $-0.34$ & $[-0.45, -0.23]$ & 0/10 \\
     Per-Gaussian MLP $-$ no network & $-0.24$ & $[-0.42, -0.06]$ & 1/10 \\
     Gaussians $-$ grid + sparsity & $+1.16$ & $[+0.94, +1.37]$ & 10/10 \\
     Gaussians $-$ grid + sparsity + TV & $-1.97$ & $[-2.35, -1.59]$ & 0/10 \\
+    \multicolumn{4}{l}{\emph{SNR 20\,dB}} \\
+    PointMamba $-$ no network & $-0.41$ & $[-0.46, -0.36]$ & 0/10 \\
+    Gaussians $-$ grid + sparsity & $+0.83$ & $[+0.72, +0.93]$ & 10/10 \\
+    Gaussians $-$ grid + sparsity + TV & $-4.37$ & $[-4.53, -4.20]$ & 0/10 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 Two results follow (Table~\ref{tab:3dcontrols}). First, the correction networks do not help: PointMamba lowers PSNR
-on every volume ($-0.36$\,dB), and the per-Gaussian MLP behaves alike, which confirms the null result of
-Section~\ref{sec:mamba_more} with more volumes and seeds. Second, the advantage of bounded Gaussians over the grid holds
+on every volume at both noise levels ($-0.36$ and $-0.41$\,dB), Mamba over a random patch order is indistinguishable
+from PointMamba ($+0.02$\,dB, CI $[-0.10, 0.14]$), so the Hilbert ordering contributes nothing, and the per-Gaussian
+MLP behaves alike. This confirms the null result of Section~\ref{sec:mamba_more} with more volumes, seeds and noise
+levels. More optimisation does not change this: doubling the iterations of the network-free model on the ten 2D
+cells (6000 instead of 3000) lowers PSNR by 1.9--2.4\,dB, although part of this comes from the longer densification
+phase, which grew about 1100 instead of 670 Gaussians. Second, the advantage of bounded Gaussians over the grid holds
 only against the sparsity-regularised grid ($+1.16$\,dB, every volume). A grid with a tuned TV term, an edge-preserving
-prior well matched to these piecewise-constant nuclei, is better than the Gaussians on every volume ($+1.97$\,dB), and is
+prior well matched to these piecewise-constant nuclei, is better than the Gaussians on every volume ($+1.97$\,dB at
+34\,dB and $+4.37$\,dB at 20\,dB SNR: the noisier the data, the more the edge prior matters), and is
 also about nine times faster to fit (70\,s against 640\,s per volume). The Gaussians keep their compactness (about 60k
 parameters against 524k voxels), but the claim that they are more \emph{accurate} than a grid is limited to a grid
 without a structural prior. The comparison is fair to the grid, not yet to the Gaussians: only the grid received a
