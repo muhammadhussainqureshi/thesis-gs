@@ -21,11 +21,15 @@ def saturate(s):
 
 def fit_scatter(gt, field, mode, op=None, y=None, n_init=400, n_max=4000, iters=3000, lr=0.05,
                 densify_every=250, n_add=None, densify_until=0.6, l1=0.0, seed=0, log_every=500,
-                bounded=False, init_field=None, gnet=None, gnet_lr=1e-3, residual_every=10):
+                bounded=False, init_field=None, gnet=None, gnet_lr=1e-3, residual_every=10, tv=0.0,
+                freeze_geometry=False):
     """mode='direct': MSE to ground truth.  mode='physics': ||A f - y||^2/||y||^2 (gt only for metrics).
     bounded: the field is 1 - exp(-sum of Gaussians), so it stays in [0, 1) like the clipped grid baseline.
     init_field: start from Gaussians fitted to this field (e.g. the grid reconstruction) instead of uniform.
-    gnet: optional GaussPointMamba; the rendered Gaussians are gnet(p) = p + delta(p), fitted jointly."""
+    gnet: optional GaussPointMamba; the rendered Gaussians are gnet(p) = p + delta(p), fitted jointly.
+    tv: total-variation weight on the rendered field (the same edge prior as the TV grid baseline).
+    freeze_geometry: positions, scales and rotations stay at their initial values and densification is off;
+    only the amplitudes are fitted (or, with an amplitude-only gnet, only the network)."""
     g = torch.Generator(device=gt.device).manual_seed(seed)
     n_add = n_add or max(50, n_init // 4)
     if mode == "direct":
@@ -36,6 +40,12 @@ def fit_scatter(gt, field, mode, op=None, y=None, n_init=400, n_max=4000, iters=
     else:
         p = field.init_uniform(n_init, generator=g)
     p = p.requires_grad_(True)
+    if freeze_geometry:
+        densify_every = 0
+        gmask = torch.zeros(1, p.shape[1], device=p.device)
+        if gnet is None or not getattr(gnet, "amp_only", False):
+            gmask[0, -1] = 1.0                           # free amplitudes; with an amplitude-only net: nothing free
+        p.register_hook(lambda gr: gr * gmask)
     render0 = (lambda q: saturate(field.render(q))) if bounded else field.render
     resid = None
     if gnet is not None:
@@ -60,6 +70,8 @@ def fit_scatter(gt, field, mode, op=None, y=None, n_init=400, n_max=4000, iters=
                 resid = r / r.abs().max().clamp(min=1e-12)
         if l1 and mode != "direct":
             loss = loss + l1 * img.mean()          # sparsity: no mass where the measurements don't ask for it
+        if tv and mode != "direct":
+            loss = loss + tv * total_variation(img)   # same edge prior as the TV grid, on the rendered field
         opt.zero_grad()
         if gnet is not None:
             opt_net.zero_grad()
@@ -106,27 +118,35 @@ def total_variation(x):
     return sum((x.diff(dim=d).abs().mean()) for d in range(x.ndim))
 
 
-def fit_grid_baseline(gt, op, y, iters=3000, lr=0.01, l1=0.0, tv=0.0):
+def fit_grid_baseline(gt, op, y, iters=3000, lr=0.01, l1=0.0, tv=0.0, down=1):
     """Baseline: optimise every pixel/voxel directly with the same physics loss (and optionally the same
-    sparsity term and a total-variation term), projected to 0 <= f <= 1."""
-    x = torch.zeros_like(gt, requires_grad=True)
+    sparsity term and a total-variation term), projected to 0 <= f <= 1.
+    down > 1: the unknowns live on a grid `down` times coarser per axis and are linearly upsampled to the
+    full grid (fewer degrees of freedom, for a DOF curve); sparsity and TV act on the upsampled field."""
+    shape = tuple(-(-s // down) for s in gt.shape)
+    x = torch.zeros(shape, device=gt.device, requires_grad=True)
+    mode = "trilinear" if gt.ndim == 3 else "bilinear"
+    up = (lambda v: v) if down == 1 else \
+        (lambda v: F.interpolate(v[None, None], size=gt.shape, mode=mode, align_corners=False)[0, 0])
     opt = torch.optim.Adam([x], lr=lr)
     ynorm = (y.abs() ** 2).sum()
     t0 = time.time()
     for _ in range(iters):
-        loss = ((op(x) - y).abs() ** 2).sum() / ynorm
+        f = up(x)
+        loss = ((op(f) - y).abs() ** 2).sum() / ynorm
         if l1:
-            loss = loss + l1 * x.mean()
+            loss = loss + l1 * f.mean()
         if tv:
-            loss = loss + tv * total_variation(x)
+            loss = loss + tv * total_variation(f)
         opt.zero_grad()
         loss.backward()
         opt.step()
         with torch.no_grad():
             x.clamp_(0, 1)
-    rec = x.detach()
+    with torch.no_grad():
+        rec = up(x).clamp(0, 1)
     return rec, {"psnr": psnr(rec, gt), "ssim": ssim(rec, gt), "rel_l2": rel_l2(rec, gt),
-                 "n_gauss": 0, "time_s": round(time.time() - t0, 1)}
+                 "n_gauss": 0, "n_params": x.numel(), "time_s": round(time.time() - t0, 1)}
 
 
 def choose_tv(path):
@@ -138,6 +158,87 @@ def choose_tv(path):
     tv = float(by.idxmax())
     log(f"[scatter] TV weight from {path}: PSNR by weight {by.round(3).to_dict()} -> chose {tv}")
     return tv
+
+
+ARMS = ["grid", "grid_tv", "gaussians", "gaussians_tv"]
+
+
+def choose_arms(path):
+    """From a tuning results.csv (rows with method grid/gaussians and columns l1, tv), the (l1, tv) with the
+    best mean PSNR on the tuning volumes for each of the four arms: grid and Gaussians, each with sparsity
+    only (tv = 0) and with sparsity + TV (tv > 0). Full-resolution grid only."""
+    import pandas as pd
+    df = pd.read_csv(path)
+    if "down" in df:
+        df = df[(df["method"] != "grid") | (df["down"].fillna(1) == 1)]
+    out = {}
+    for kind in ("grid", "gaussians"):
+        d = df[df["method"] == kind]
+        for arm, sel in ((kind, d["tv"] == 0), (kind + "_tv", d["tv"] > 0)):
+            by = d[sel].groupby(["l1", "tv"])["psnr"].mean()
+            if by.empty:
+                continue
+            l1, tv = by.idxmax()
+            out[arm] = (float(l1), float(tv))
+            log(f"[scatter] {arm}: tuning PSNR by (l1, tv) {by.round(3).to_dict()} -> chose l1={l1:g}, tv={tv:g}")
+            edge = [float(v) for v, grid in ((l1, sorted(d.l1.unique())), (tv, sorted(d[sel].tv.unique())))
+                    if len(grid) > 1 and v in (grid[0], grid[-1])]
+            if edge:
+                log(f"[scatter] WARNING {arm}: chosen value(s) {edge} on the edge of the tuning range")
+    return out
+
+
+def n_schedule(n_final, iters, densify_every=250, densify_until=0.6):
+    """Initial count and per-step additions so that densification ends at (at most) n_final Gaussians."""
+    steps = max(1, int(densify_until * iters) // densify_every)
+    n_init = max(1, round(n_final * 4 / 11))
+    n_add = max(1, -(-(n_final - n_init) // steps))
+    return n_init, n_add, n_final
+
+
+def run_arms_volume(args, gt, op, y, field, meta, dim, cfg, seeds, n_init, n_max, n_add, examples, out, i0):
+    """One volume under the tuned four-arm protocol. cfg: arm -> list of (l1, tv). Gaussians are initialised
+    from the sparsity-only grid with the same l1 as the Gaussian arm (as in the earlier runs), so the arms
+    differ only in the prior that is added on top."""
+    rows, grids = [], {}
+
+    def grid(l1, tv, down=1):
+        key = (l1, tv, down)
+        if key not in grids:
+            grids[key] = fit_grid_baseline(gt, op, y, iters=args.iters, l1=l1, tv=tv, down=down)
+        return grids[key]
+
+    for arm in ("grid", "grid_tv"):
+        for l1, tv in cfg.get(arm, []):
+            for down in args.grid_down:
+                rec, r = grid(l1, tv, down)
+                rows.append({**meta, "seed": 0, "method": arm if args.tuned_from else "grid", "l1": l1, "tv": tv,
+                             "down": down, **r})
+                log(f"    {arm} l1={l1:g} tv={tv:g} down={down}: {r['psnr']:.2f} dB ({r['n_params']} params)")
+    for arm in ("gaussians", "gaussians_tv"):
+        for l1, tv in cfg.get(arm, []):
+            init = grid(l1, 0.0)
+            for seed in seeds:
+                fs = meta["sample"] + 1000 * seed
+                gnet = None
+                if args.gmamba != "none":
+                    torch.manual_seed(fs)
+                    gnet = GaussPointMamba(dim, field.P, field.grid, mode=args.gmamba,
+                                           residual_feat=args.gm_residual, amp_only=args.gm_amp_only,
+                                           d_model=args.gm_d_model).to(gt.device)
+                p, rec, r = fit_scatter(gt, field, "physics", op=op, y=y, n_init=n_init, n_max=n_max, n_add=n_add,
+                                        iters=args.iters, seed=fs, log_every=max(args.iters // 4, 1),
+                                        bounded=args.bounded, init_field=init[0], gnet=gnet, l1=l1, tv=tv,
+                                        densify_until=args.densify_until, freeze_geometry=args.freeze_geometry)
+                r["n_params"] = r["n_gauss"] * field.P
+                r["net_params"] = gnet.n_params() if gnet is not None else 0
+                r["time_s"] = round(r["time_s"] + init[1]["time_s"], 1)
+                rows.append({**meta, "seed": seed, "method": arm if args.tuned_from else "gaussians",
+                             "l1": l1, "tv": tv, "down": 1, "n_final": args.n_final, **r})
+                log(f"    {arm} l1={l1:g} tv={tv:g} seed {seed}: {r['psnr']:.2f} dB, {r['n_gauss']} Gaussians")
+                if i0 == 0 and seed == seeds[0]:
+                    examples[(arm, l1, tv)] = rec.cpu()
+    return rows
 
 
 def run_scatter(args, dim):
@@ -161,8 +262,8 @@ def run_scatter(args, dim):
     else:
         if args.volumes:
             gts = load_volumes(args.volumes, args.vol_start + args.samples, args.depth, dev,
-                               crop=args.crop)[args.vol_start:]
-            source = f"CytoPacq volumes {args.vol_start}..{args.vol_start + len(gts) - 1} from {args.volumes}"
+                               crop=args.crop, blur_sigma=args.blur_sigma)[args.vol_start:]
+            source = (f"smooth (blur sigma {args.blur_sigma:g} voxels) " if args.blur_sigma else "") + f"BBBC024 volumes {args.vol_start}..{args.vol_start + len(gts) - 1} from {args.volumes}"
         else:
             gts = [torch.from_numpy(synthetic_nuclei_volume(args.depth, 128, 128, seed=100 + i)).to(dev)
                    for i in range(args.vol_start, args.vol_start + args.samples)]
@@ -176,6 +277,27 @@ def run_scatter(args, dim):
         f"kernel beta={args.gauss_beta}, bounded={args.bounded}, PointMamba={args.gmamba}")
 
     n_init = args.n_init or args.n_gauss // (8 if dim == 2 else 4)
+    arm_mode = bool(args.tune_l1 or args.tuned_from)
+    n_add_arm, n_max_arm = args.densify_add, args.n_gauss
+    if args.n_final:
+        n_init, n_add_arm, n_max_arm = n_schedule(args.n_final, args.iters, densify_until=args.densify_until)
+        log(f"[{task}] n_final {args.n_final}: start with {n_init}, add {n_add_arm} per densification step")
+    if args.freeze_geometry and args.n_final:
+        n_init = n_max_arm = args.n_final                  # fixed geometry: all Gaussians from the start
+    arm_cfg = {}
+    if args.tuned_from:
+        chosen = choose_arms(args.tuned_from)
+        arm_cfg = {a: [chosen[a]] for a in (args.arms or ARMS) if a in chosen}
+        missing = [a for a in (args.arms or ARMS) if a not in chosen]
+        if missing:
+            raise ValueError(f"arms {missing} have no tuning rows in {args.tuned_from}")
+    elif args.tune_l1:
+        combos = [(l1, tv) for l1 in args.tune_l1 for tv in (args.tune_tv or [0.0])]
+        arm_cfg = {"grid": combos}
+        if not args.skip_gauss:
+            arm_cfg["gaussians"] = [(l1, tv) for l1 in args.tune_l1 for tv in (args.tune_tv_gauss or args.tune_tv or [0.0])]
+    if arm_mode:
+        log(f"[{task}] arms: {arm_cfg}")
     dens = dict(n_add=args.densify_add, densify_until=args.densify_until, l1=args.l1)
     rows, examples = [], {}
 
@@ -208,7 +330,14 @@ def run_scatter(args, dim):
             sigma = args.noise_rel * y0.abs().pow(2).mean().sqrt().item() if args.noise_rel else args.noise
             y = add_noise(y0, sigma, gen)
             snr = 20 * np.log10(y0.abs().pow(2).mean().sqrt().item() / max(sigma, 1e-30))
-            meta = {"experiment": "B_physics", "receivers": R, "sample": i, "snr_db": round(snr, 1)}
+            meta = {"experiment": "B_physics", "receivers": R, "sample": i, "snr_db": round(snr, 1),
+                    "noise_rel": args.noise_rel, "blur_sigma": args.blur_sigma}
+            if arm_mode:
+                log(f"[{task}]   volume {i}")
+                rows += run_arms_volume(args, gt, op, y, field, meta, dim, arm_cfg, args.seeds or [0],
+                                        n_init, n_max_arm, n_add_arm, examples, out, i0)
+                pd.DataFrame(rows).to_csv(os.path.join(out, "results.csv"), index=False)
+                continue
             # grids are deterministic: once per volume
             grid_done, rec_b, rb = None, None, None
             if args.init_from_grid or not args.skip_grid:
@@ -252,7 +381,8 @@ def run_scatter(args, dim):
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(out, "results.csv"), index=False)
     cols = [c for c in ["psnr", "ssim", "rel_l2", "n_gauss", "n_params", "net_params", "time_s"] if c in df]
-    grp = df.groupby(["experiment", "receivers", "method"], dropna=False)
+    keys = ["experiment", "receivers", "method"] + [c for c in ("l1", "tv", "down", "n_final") if arm_mode and c in df]
+    grp = df.groupby(keys, dropna=False)
     summ = grp[cols].mean()
     std = grp[["psnr", "ssim"]].std().add_suffix("_std")      # spread over samples
     summ = summ.join(std)
@@ -262,6 +392,20 @@ def run_scatter(args, dim):
     log(f"[{task}] summary\n{summ.to_string()}")
 
     if not examples:                                      # grids only: no figure
+        return summ
+    if arm_mode:                                          # one panel per Gaussian arm, first volume
+        def sl(v):
+            return v[v.shape[0] // 2] if v.ndim == 3 else v
+        items = [("ground truth", gts[0].cpu())] + [(f"{a} l1={l1:g} tv={tv:g}", r) for (a, l1, tv), r in examples.items()]
+        items = items[:8]
+        fig, ax = plt.subplots(1, len(items), figsize=(2.6 * len(items), 3))
+        for a, (t, im) in zip(np.atleast_1d(ax), items):
+            a.imshow(sl(im).numpy(), cmap="gray", vmin=0, vmax=1)
+            a.set_title(t, fontsize=7)
+            a.axis("off")
+        fig.tight_layout()
+        fig.savefig(os.path.join(out, "reconstructions.png"), dpi=130)
+        plt.close(fig)
         return summ
     # ---- figure: first volume (middle slice for 3D)
     def sl(v):

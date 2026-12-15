@@ -20,11 +20,12 @@ MODES = ["mlp", "random", "hilbert", "pointmamba"]
 
 class GaussPointMamba(nn.Module):
     def __init__(self, dim, n_param, grid, mode="pointmamba", d_model=64, n_layers=2, n_patches=None,
-                 n_freq=4, residual_feat=False, pos_scale=1.0):
+                 n_freq=4, residual_feat=False, pos_scale=1.0, amp_only=False):
         super().__init__()
         assert mode in MODES, mode
         self.dim, self.P, self.grid, self.mode = dim, n_param, tuple(grid), mode
         self.n_freq, self.residual_feat, self.pos_scale = n_freq, residual_feat, pos_scale
+        self.amp_only = amp_only      # the network emits only the amplitudes (geometry is frozen by the caller)
         self.n_patches = n_patches or (256 if dim == 3 else 128)
         d_in = dim * 2 * n_freq + (n_param - dim) + (1 if residual_feat else 0)
         self.embed = nn.Sequential(nn.Linear(d_in, d_model), nn.SiLU(), nn.Linear(d_model, d_model))
@@ -82,4 +83,6 @@ class GaussPointMamba(nn.Module):
             ctx = self.enc(tok[None], orders)[0][assign]                    # each Gaussian gets its patch context
         delta = self.head(torch.cat([e, ctx], -1))
         delta = torch.cat([delta[:, :self.dim] * self.pos_scale, delta[:, self.dim:]], -1)
+        if self.amp_only:
+            delta = torch.cat([torch.zeros_like(delta[:, :-1]), delta[:, -1:]], -1)
         return p + delta

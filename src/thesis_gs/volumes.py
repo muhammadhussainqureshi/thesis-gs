@@ -89,11 +89,28 @@ def _read_any(f):
     return tifffile.imread(f)
 
 
-def load_volumes(folder, n, D, device, crop=0.5):
+def gaussian_blur3d(v, sigma):
+    """Isotropic Gaussian blur (std `sigma` voxels on every axis, kernel truncated at 3 sigma, replicate
+    padding), applied as three separable 1D convolutions."""
+    r = max(1, int(np.ceil(3 * sigma)))
+    k = torch.exp(-0.5 * (torch.arange(-r, r + 1, dtype=v.dtype, device=v.device) / sigma) ** 2)
+    k = k / k.sum()
+    x = v[None, None]
+    for ax in range(3):
+        shape = [1, 1, 1, 1, 1]
+        shape[2 + ax] = 2 * r + 1
+        pad = [0, 0, 0, 0, 0, 0]
+        pad[2 * (2 - ax)] = pad[2 * (2 - ax) + 1] = r
+        x = F.conv3d(F.pad(x, pad, mode="replicate"), k.view(shape))
+    return x[0, 0]
+
+
+def load_volumes(folder, n, D, device, crop=0.5, blur_sigma=0.0):
     """Load 3D volumes, e.g. BBBC024 / CytoPacq ground-truth masks. Accepts .tif/.tiff/.npy/.ics in any
     letter case, one file per volume or one 2D file per z-slice (slices are grouped by folder).
     Label masks (one integer per nucleus) become a 0/1 foreground mask; the central `crop` fraction in
-    Y and X is kept (so a few nuclei fill the field, as in InverseBench); resized to D x 128 x 128, 0..1."""
+    Y and X is kept (so a few nuclei fill the field, as in InverseBench); resized to D x 128 x 128, 0..1.
+    blur_sigma > 0: smooth object class, an isotropic Gaussian blur of that std (voxels) after resizing."""
     exts = (".tif", ".tiff", ".npy", ".ics")
     files = sorted(f for f in glob.glob(os.path.join(folder, "**", "*"), recursive=True)
                    if os.path.isfile(f) and f.lower().endswith(exts))
@@ -128,6 +145,9 @@ def load_volumes(folder, n, D, device, crop=0.5):
             v = v[:, (Y - cy) // 2:(Y - cy) // 2 + cy, (X - cx) // 2:(X - cx) // 2 + cx]
         v = F.interpolate(v[None, None], size=(D, 128, 128), mode="trilinear", align_corners=False)[0, 0]
         v = (v - v.min()) / (v.max() - v.min()).clamp(min=1e-8)
+        if blur_sigma:                                    # smooth object class: blurred masks, rescaled to 0..1
+            v = gaussian_blur3d(v, blur_sigma)
+            v = (v - v.min()) / (v.max() - v.min()).clamp(min=1e-8)
         vols.append(v.to(device))
         log(f"  loaded {os.path.relpath(unit[0], folder)} -> {tuple(v.shape)}, "
             f"foreground {float((v > 0.5).float().mean()):.1%}")

@@ -1,0 +1,40 @@
+{
+ "description": "Second half.",
+ "est_min_total": 403,
+ "runs": [
+  {
+   "name": "n25000_s34_7",
+   "est_min": 403,
+   "args": [
+    "--task",
+    "scatter3d",
+    "--physics",
+    "born3d",
+    "--skip_direct",
+    "--volumes",
+    "VOLUMES",
+    "--crop",
+    "0.5",
+    "--receivers",
+    "60",
+    "--noise_rel",
+    "0.02",
+    "--bounded",
+    "--init_from_grid",
+    "--samples",
+    "5",
+    "--vol_start",
+    "7",
+    "--tuned_from",
+    "TUNED/tune_s34/scatter3d/results.csv",
+    "--arms",
+    "gaussians",
+    "gaussians_tv",
+    "--n_final",
+    "25000",
+    "--grid_down",
+    "1"
+   ]
+  }
+ ]
+}

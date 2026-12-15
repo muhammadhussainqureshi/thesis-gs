@@ -52,16 +52,21 @@ def enstrophy(w):
     return 0.5 * float((w.double() ** 2).mean())
 
 
-def choose_lambda(path, kind):
-    """Smoothness weight with the highest mean validation PSNR for this deformation in a tuning results.csv."""
+def choose_lambda(path, kind, sample=None):
+    """Smoothness weight with the highest mean validation PSNR for this deformation in a tuning results.csv;
+    with `sample`, chosen on that flow's own validation frames only."""
     import pandas as pd
-    df = pd.read_csv(path)
+    paths = path if isinstance(path, (list, tuple)) else [path]
+    df = pd.concat([pd.read_csv(q) for q in paths], ignore_index=True)   # tuning may be split over runs
     df = df[df["deform"] == kind]
+    if sample is not None:
+        df = df[df["sample"] == sample]
     if df.empty or "val_frames_psnr" not in df:
         raise ValueError(f"no tuning rows with validation PSNR for '{kind}' in {path}")
     by = df.groupby("temporal_reg")["val_frames_psnr"].mean()
     lam = float(by.idxmax())
-    log(f"[ns4d] {kind}: validation PSNR by smoothness weight {by.round(3).to_dict()} -> chose {lam}")
+    log(f"[ns4d] {kind}{'' if sample is None else f', flow {sample}'}: validation PSNR by smoothness weight "
+        f"{by.round(3).to_dict()} -> chose {lam}")
     return lam
 
 
@@ -110,6 +115,7 @@ def interp_baseline(obs, mask, train_idx, T):
 def make_net(kind, args):
     return {"mlp": lambda: DeformMLP(width=args.mlp_width),
             "gru": lambda: DeformGRU(hidden=args.gru_hidden),
+            "gru_bi": lambda: DeformGRU(hidden=args.gru_bi_hidden, bidirectional=True),
             "mamba": DeformMamba, "static": StaticDeform,
             "mamba_bi": lambda: DeformMamba(bidirectional=True),
             "mamba_st": lambda: DeformMamba(spatial=True),
@@ -122,7 +128,7 @@ def train_model(kind, lam, seed, si, obs, mask, train_idx, t_all, field, args, d
     T = obs.shape[0]
     torch.manual_seed(si + 1000 * seed)
     net = make_net(kind, args).to(dev)
-    seq_net = isinstance(net, (DeformMamba, DeformGRU))
+    seq_net = isinstance(net, (DeformMamba, DeformGRU))   # includes gru_bi
     g0 = torch.Generator(device=dev).manual_seed(si + 1000 * seed)
     canon = field.init_from_field(obs[0] * mask[0], args.n_gauss, scale=2.0, generator=g0)
     canon.requires_grad_(True)
@@ -192,7 +198,10 @@ def run_ns4d(args):
             obs = seq + args.ns_noise * torch.randn(seq.shape, generator=gen, device=dev)
             spec_gt = np.mean([energy_spectrum(seq[k]) for k in test], 0)
             for kind in args.deform:
-                for lam in lams[kind]:
+                lam_list = lams[kind]
+                if args.lambda_per_flow and args.lambda_from and kind not in ("static", "interp"):
+                    lam_list = [choose_lambda(args.lambda_from, kind, sample=si)]
+                for lam in lam_list:
                     for seed in (seeds if kind != "interp" else [0]):
                         log(f"[ns4d] ratio {ratio}, flow {si}, deform={kind}, lambda={lam}, seed={seed}")
                         t0 = time.time()

@@ -26,6 +26,8 @@ def main():
     ap.add_argument("--budget_hours", type=float, default=None,
                     help="skip a run if it would not finish within this many hours (uses each run's est_min)")
     ap.add_argument("--zip", default=None, help="after every run, write all results so far to this .zip")
+    ap.add_argument("--tuned_dir", default=None,
+                    help="folder with the tuning runs of an earlier session; replaces TUNED (default: this --out)")
     a, extra = ap.parse_known_args()          # anything unknown (e.g. --quick) is passed on to every run
     extra = [x for x in extra if x != "--"]
     cfg = json.load(open(a.config))
@@ -51,6 +53,7 @@ def main():
                 continue
             args = [a.volumes if x == "VOLUMES" else x for x in args]
         args = [x.replace("OUTDIR", a.out) for x in args]    # OUTDIR = this session's output folder
+        args = [x.replace("TUNED", a.tuned_dir or a.out) for x in args]   # TUNED = where the tuning runs are
         cmd = [sys.executable, os.path.join(HERE, "thesis-gs")] + args + \
               ["--data_dir", a.data_dir, "--out", os.path.join(a.out, name)] + extra
         log_path = os.path.join(a.out, "logs", f"{name}.log")

@@ -1,0 +1,34 @@
+{
+ "description": "Flow: Mamba per-flow tuning, weights 1 and 3.",
+ "est_min_total": 368,
+ "runs": [
+  {
+   "name": "tune_mamba_b",
+   "est_min": 368,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--samples",
+    "5",
+    "--val_frames",
+    "8",
+    "16",
+    "--seeds",
+    "0",
+    "--temporal_reg",
+    "1",
+    "3"
+   ]
+  }
+ ]
+}

@@ -65,29 +65,57 @@ def main():
     ap.add_argument("--grid_tv_from", default=None,
                     help="tuning results.csv: use the TV weight with the best PSNR on the tuning volumes")
     ap.add_argument("--skip_gauss", action="store_true", help="run only the grid baselines (e.g. to tune TV)")
+    ap.add_argument("--tune_l1", type=float, nargs="*", default=None,
+                    help="tuning mode: sparsity weights to try (grid and Gaussians, crossed with --tune_tv)")
+    ap.add_argument("--tune_tv", type=float, nargs="*", default=None, help="tuning mode: TV weights (0 = no TV)")
+    ap.add_argument("--tune_tv_gauss", type=float, nargs="*", default=None,
+                    help="tuning mode: TV weights for the Gaussians if different from --tune_tv (fits are 10x slower)")
+    ap.add_argument("--tuned_from", default=None,
+                    help="tuning results.csv: run the four arms (grid, grid_tv, gaussians, gaussians_tv) with their own "
+                         "best (l1, tv) on the tuning volumes")
+    ap.add_argument("--arms", nargs="*", default=None, choices=["grid", "grid_tv", "gaussians", "gaussians_tv"],
+                    help="with --tuned_from: which arms to run (default all four)")
+    ap.add_argument("--grid_down", type=int, nargs="+", default=[1],
+                    help="grid arms: unknowns on a grid this many times coarser per axis (DOF sweep)")
+    ap.add_argument("--n_final", type=int, default=None,
+                    help="Gaussian arms: number of Gaussians after densification (sets n_init, densify_add, n_gauss)")
+    ap.add_argument("--freeze_geometry", action="store_true",
+                    help="Gaussian arms: positions/scales/rotations fixed at initialisation, no densification")
+    ap.add_argument("--gm_amp_only", action="store_true",
+                    help="with --gmamba and --freeze_geometry: the network emits the amplitudes, nothing else is free")
+    ap.add_argument("--gm_d_model", type=int, default=64,
+                    help="width of the PointMamba / per-Gaussian MLP (small = fewer parameters than outputs)")
+    ap.add_argument("--blur_sigma", type=float, default=0.0,
+                    help="smooth object class: Gaussian blur (std in voxels) of the loaded volumes")
     ap.add_argument("--vol_start", type=int, default=0, help="skip the first volumes (kept for tuning)")
     # Navier-Stokes 4D
     ap.add_argument("--frames", type=int, default=21)
     ap.add_argument("--frame_dt", type=float, default=0.05)
     ap.add_argument("--obs_ratios", type=float, nargs="+", default=[1.0, 0.1])
     ap.add_argument("--ns_noise", type=float, default=0.0)
-    ap.add_argument("--deform", nargs="+", default=["mlp", "mamba"], choices=["mlp", "gru", "mamba", "mamba_bi", "mamba_st", "mamba_vel", "mamba_st_vel", "static",
+    ap.add_argument("--deform", nargs="+", default=["mlp", "mamba"], choices=["mlp", "gru", "gru_bi", "mamba", "mamba_bi", "mamba_st", "mamba_vel", "mamba_st_vel", "static",
                              "interp"])
     ap.add_argument("--batch_frames", type=int, default=4)
     ap.add_argument("--temporal_reg", type=float, nargs="+", default=[0.0],
                     help="weight(s) of the deformation smoothness term over time; several = one run each")
-    ap.add_argument("--lambda_from", default=None,
+    ap.add_argument("--lambda_from", nargs="+", default=None,
                     help="tuning results.csv: use, per deformation, the weight with the best validation PSNR")
     ap.add_argument("--val_frames", type=int, nargs="*", default=[],
                     help="training frames moved to a validation split (for choosing the weight)")
     ap.add_argument("--seeds", type=int, nargs="+", default=None, help="initialisation seeds (default: 0)")
     ap.add_argument("--mlp_width", type=int, default=128, help="hidden width of the deformation MLP")
     ap.add_argument("--gru_hidden", type=int, default=103, help="hidden size of the deformation GRU")
+    ap.add_argument("--gru_bi_hidden", type=int, default=73,
+                    help="hidden size per direction of the bidirectional GRU (73 -> 68.7k params vs 68.9k for the GRU)")
+    ap.add_argument("--lambda_per_flow", action="store_true",
+                    help="with --lambda_from: choose the smoothness weight per flow on that flow's validation frames")
     ap.add_argument("--lr_gauss", type=float, default=0.01)
     ap.add_argument("--lr_net", type=float, default=1e-3)
     ap.add_argument("--quick", action="store_true", help="tiny settings for a smoke test")
     args = ap.parse_args()
 
+    if args.gm_amp_only and not args.freeze_geometry:
+        ap.error("--gm_amp_only needs --freeze_geometry")
     if args.quick:
         args.samples, args.iters = 1, 40
         args.receivers, args.depth, args.frames = [360, 60], 16, 6

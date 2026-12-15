@@ -116,13 +116,16 @@ class DeformGRU(nn.Module):
     """Recurrent control for DeformMamba: the same inputs (Fourier features of canonical position and t), each
     Gaussian's trajectory read causally in time, but by a GRU instead of Mamba blocks. Same output head."""
 
-    def __init__(self, n_out=6, n_freq=6, hidden=103, n_layers=1):
+    def __init__(self, n_out=6, n_freq=6, hidden=103, n_layers=1, bidirectional=False):
         super().__init__()
         self.n_freq = n_freq
         self.inp = nn.Linear(3 * 2 * n_freq, hidden)
-        self.gru = nn.GRU(hidden, hidden, num_layers=n_layers, batch_first=True)
-        self.norm = nn.LayerNorm(hidden)
-        self.head = nn.Linear(hidden, n_out)
+        # bidirectional: the trajectory is also read from the future to the past, so an unobserved frame sees
+        # both neighbours (the task is interpolation; the causal models only see the past)
+        self.gru = nn.GRU(hidden, hidden, num_layers=n_layers, batch_first=True, bidirectional=bidirectional)
+        d = 2 * hidden if bidirectional else hidden
+        self.norm = nn.LayerNorm(d)
+        self.head = nn.Linear(d, n_out)
         nn.init.zeros_(self.head.weight)
         nn.init.zeros_(self.head.bias)
 

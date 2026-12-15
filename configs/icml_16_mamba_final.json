@@ -1,0 +1,59 @@
+{
+ "description": "Flow: Mamba finals with the per-flow weight, 3 seeds. Needs TUNED = icml_14 + icml_15.",
+ "est_min_total": 552,
+ "runs": [
+  {
+   "name": "final_mamba_s01",
+   "est_min": 368,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--samples",
+    "5",
+    "--seeds",
+    "0",
+    "1",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_mamba_a/ns4d/results.csv",
+    "TUNED/tune_mamba_b/ns4d/results.csv"
+   ]
+  },
+  {
+   "name": "final_mamba_s2",
+   "est_min": 184,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--samples",
+    "5",
+    "--seeds",
+    "2",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_mamba_a/ns4d/results.csv",
+    "TUNED/tune_mamba_b/ns4d/results.csv"
+   ]
+  }
+ ]
+}
