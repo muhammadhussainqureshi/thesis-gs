@@ -7,9 +7,9 @@ Notebook: `notebooks/kaggle_icml.ipynb` (set `SESSION`). Analysis: `python bin/i
 
 **Protocol.** BBBC024 volumes 0–1 tune every arm separately at each noise level (sparsity weight l1 ∈ {0.1, 0.3, 1}
 × TV weight; grid TV ∈ {0, 0.01 … 3}, Gaussian TV over four values bracketing the grid's optimum). Volumes 2–11
-are the test set. There are four arms: grid, grid+TV, Gaussians, Gaussians+TV. TV is the same anisotropic TV as
-the grid's, applied to the rendered bounded field. Gaussians are swept over 1,500 / 3,000 / 5,500 / 13,455 /
-25,000 primitives (16.5k–275k DOF), and the grid over 8k / 20k / 66k / 524k DOF. The primary statistic is the
+are the test set. There are four main arms: grid, grid+TV, Gaussians, Gaussians+TV (plus no-prior and TV-only arms, section 2). TV is the same anisotropic TV as
+the grid's, applied to the rendered bounded field. Gaussians are swept over 1,500 / 3,000 / 5,500 / 13,455
+primitives (16.5k–148k DOF; 25,000 was dropped on Dec 21 for GPU time), and the grid over 8k / 20k / 66k / 524k DOF. The primary statistic is the
 paired difference (Gaussians+TV − full-resolution grid+TV) over the 10 test volumes, with a t 95% CI, at each
 size and both SNRs.
 
@@ -43,20 +43,50 @@ argument:* PointMamba and MLP-64 equal free amplitudes, and only the narrow MLP 
 network has 69k parameters for about 252k outputs (2,000 Gaussians × 6 × 21 frames), so it does restrict. The
 plain-Gaussian control at 13,455 primitives (= 5,500 + 88k/11) is part of the DOF sweep.
 
-## 2. Sessions (T4 estimates from the November run times)
+## 2. Second review (Dec 21) and what was added
+
+| Point | Answer |
+|---|---|
+| L1 and TV on the bounded Gaussians, one at a time | Full factorial {none, L1, TV, L1+TV} on **both** substrates, each arm tuned separately (`--tune_l1 0 ...`, arms `*_none`, `*_tvonly`) |
+| FR-Mamba, or soften the Mamba claim | Both. `--deform fr_mamba` (our adaptation, 69,261 parameters; no public code found); the text now says Mamba misses the pre-registered margin, not that it equals the GRU |
+| Data unclear, "half used" | Correct: 5 of the 10 InverseBench Navier-Stokes test flows were used. New runs use all 10. New data section and table in the paper |
+| A study, not a method | Self-induced transport prior (`transport.py`, `--transport_reg`): each rendered vorticity frame must be carried into the next by the velocity it induces itself. Acts on Gaussians and on a pixel grid (`--deform grid`) alike |
+
+TV on a rendered Gaussian field is not new (R2-Gaussian; DGR, ICCV 2025), so it cannot be the method contribution.
+The closest work to the transport prior is LagrangianSplats (SIGGRAPH 2026), which advects Gaussians with a separately
+parameterised divergence-free velocity; ours has no velocity parameters and is used as a controlled factor.
+
+**Prediction for the flow runs** (fixed Dec 21, after the pilot below and before any run on InverseBench flows). For every
+network and for the grid: transport - smoothness > 0 on test PSNR, t 95% CI over the 10 flows above 0. The spread between
+networks under one prior is smaller than the difference between the priors. If the grid with transport beats every
+Gaussian model, we say so: the prior is then the contribution and the Gaussian representation is not.
+
+**Pilot (CPU, 2 flows made with the same equations but our own random initial fields; not for the paper).** Test PSNR:
+interpolation 27.29 / 24.21, transported interpolation 28.85 / 25.87, grid + transport (weight 1, 1000 iterations)
+30.52 / 29.34 dB; spectrum error 0.42 / 0.44 -> 0.057 / 0.057. These used torch's bicubic sampler, since replaced by an exact one.
+Whether the **Gaussians** gain as much is open: the CPU runs stopped after 1000 iterations with the MLP, underfitted, at
+19.42 (smoothness) and 19.56 dB (transport). `icml2_00_check` answers this on two InverseBench flows in about an hour.
+
+## 2b. Sessions ("GPU T4 x2": two runs side by side, half the quota)
 
 | Session | h | Content |
 |---|---|---|
-| icml_01_tune3d | 9.3 | tuning, both SNRs |
-| icml_02_ref | 7.5 | four arms at 5,500, both SNRs |
-| icml_03_sweep_small | 9.5 | 1,500 / 3,000 Gaussians; coarse grids |
-| icml_04 / 05 | 7.5 + 7.5 | 13,455 Gaussians, SNR 34 / 20 |
-| icml_06_flow | 6.9 | per-flow λ for MLP, GRU, bidirectional GRU (68.7k params), 3 seeds |
-| icml_07a / b | 8.0 + 8.0 | frozen geometry, SNR 34 / 20 |
-| icml_08 / 09 | 8.4 + 8.4 | smooth objects, SNR 34 / 20 |
-| icml_10–13 | 4 × 6.7 | 25,000 Gaussians (largest DOF) |
-| icml_14–16 | 6.1 + 6.1 + 9.2 | Mamba per-flow λ and finals |
-| **total** | **≈129** | priority 1 alone (01–05, 10–13): ≈68 h |
+| icml2_00_check | 1.2 | First look on 2 flows and T4 timings; send the result before the long sessions |
+| icml2_01_tune3d | 6.2 | 3D: tune the prior factorial (none / l1 / TV / l1+TV) on both substrates, both noise levels. |
+| icml2_02_flow_tune | 10.9 | Flow, all 10 flows: per-flow weights for smoothness and for transport; MLP, GRU, grid. |
+| icml2_03_flow_final | 8.4 | Flow finals, 3 seeds. Needs the output of icml2_02. |
+| icml2_04_ref3d | 7.3 | 3D: all eight arms on the ten test volumes at 5500 Gaussians, both noise levels. Needs the output of icml2_01. |
+| icml2_05_frmamba_tune | 7.7 | Flow: FR-Mamba-style deformation, per-flow weights for both priors. |
+| icml2_06_sweep_small | 4.8 | 3D size curve: 1500 / 3000 Gaussians and coarse grids. Needs the output of icml2_01. |
+| icml2_07_sweep_13455 | 7.5 | 3D size curve: 13455 Gaussians (5500 + the PointMamba's 88k parameters / 11), the plain-Gaussian control. Needs the output of icml2_01. |
+| icml2_08_mamba_tune | 7.7 | Flow: Mamba, per-flow weights for both priors. |
+| icml2_09_mamba_final | 6.8 | Flow finals for Mamba and FR-Mamba, 1 seed x 10 flows. Needs icml2_05 and icml2_08. |
+| icml2_10_smooth | 8.4 | 3D smooth objects (masks blurred, sigma 2 voxels): tuning and four arms, both noise levels. |
+| icml2_11_frozen | 8.0 | 3D frozen geometry: free amplitudes vs amplitudes from PointMamba / MLP / narrow MLP. Needs the output of icml2_01. |
+| total | 84.8 | **all** |
+
+Hours are estimates. Not measured on a GPU yet: the cost of the transport prior, and Mamba after the scan fix (its backward
+pass allocated a full-size tensor per time step; same gradients, 2.2x faster on CPU). `icml2_00_check` measures both.
 
 ## 3. Facts for the text fixes (from existing results)
 - **Data:** BBBC024 v1, set c00 (no clustering), high-SNR, ground-truth **foreground masks**
@@ -75,7 +105,7 @@ plain-Gaussian control at 13,455 primitives (= 5,500 + 88k/11) is part of the DO
   | Mamba | 25.92 | 0.046 | 0.979 | 28.89 |
   | MLP | 23.50 | 0.103 | 0.977 | 24.08 |
 
-  Interpolation's spectrum error is 9.2× Mamba's. Enstrophy agrees: interpolation keeps only 93% of the
+  Interpolation's spectrum error is 9.1× Mamba's. Enstrophy agrees: interpolation keeps only 93% of the
   enstrophy, the recurrent nets 98%. Mamba − GRU on spectrum error is −0.026 [−0.053, +0.002] (not significant).
   On inpainting it is +2.51 dB [+1.27, +3.75] (5/5). On the spectrum, Mamba is therefore tied with the GRU, and
   only beats interpolation.

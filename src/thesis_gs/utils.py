@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 
@@ -31,6 +32,23 @@ def log(*a):
     print(time.strftime("[%H:%M:%S]"), *a, flush=True)
 
 
+def _locked(fn):
+    """One process at a time (two runs start together on a two-GPU machine and would download over each other)."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*a, **k):
+        try:
+            import fcntl
+        except ImportError:                                   # not on Windows
+            return fn(*a, **k)
+        with open(os.path.join(tempfile.gettempdir(), "thesis_gs_setup.lock"), "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            return fn(*a, **k)
+    return wrapper
+
+
+@_locked
 def ensure_inversebench(ib_dir):
     if not os.path.isdir(os.path.join(ib_dir, "inverse_problems")):
         log("Cloning InverseBench ->", ib_dir)
@@ -40,6 +58,7 @@ def ensure_inversebench(ib_dir):
         sys.path.insert(0, ib_dir)
 
 
+@_locked
 def ensure_lmdb_dataset(name, data_dir, local_dir):
     """Return a folder containing data.mdb for <name> (e.g. 'inv-scatter-test').
     Uses <data_dir>/<name>.zip if present, otherwise downloads it from CaltechDATA."""

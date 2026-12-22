@@ -1,10 +1,10 @@
 {
- "description": "Item 3: frozen geometry, s34. Free amplitudes (no net) vs a network that emits the amplitudes (PointMamba 87.6k, MLP 15.2k, narrow MLP 1.5k params). Needs TUNED = icml_01.",
- "est_min_total": 477,
+ "description": "3D size curve: 1500 / 3000 Gaussians and coarse grids. Needs the output of icml2_01.",
+ "est_hours_2gpu": 4.8,
  "runs": [
   {
-   "name": "frozen_free_s34",
-   "est_min": 108,
+   "name": "n3000_s34",
+   "est_min": 127,
    "args": [
     "--task",
     "scatter3d",
@@ -29,16 +29,16 @@
     "TUNED/tune_s34/scatter3d/results.csv",
     "--arms",
     "gaussians",
+    "gaussians_tv",
     "--n_final",
-    "5500",
+    "3000",
     "--grid_down",
-    "1",
-    "--freeze_geometry"
+    "1"
    ]
   },
   {
-   "name": "frozen_pointmamba_s34",
-   "est_min": 123,
+   "name": "n3000_s20",
+   "est_min": 127,
    "args": [
     "--task",
     "scatter3d",
@@ -52,7 +52,7 @@
     "--receivers",
     "60",
     "--noise_rel",
-    "0.02",
+    "0.1",
     "--bounded",
     "--init_from_grid",
     "--samples",
@@ -60,22 +60,19 @@
     "--vol_start",
     "2",
     "--tuned_from",
-    "TUNED/tune_s34/scatter3d/results.csv",
+    "TUNED/tune_s20/scatter3d/results.csv",
     "--arms",
     "gaussians",
+    "gaussians_tv",
     "--n_final",
-    "5500",
+    "3000",
     "--grid_down",
-    "1",
-    "--freeze_geometry",
-    "--gmamba",
-    "pointmamba",
-    "--gm_amp_only"
+    "1"
    ]
   },
   {
-   "name": "frozen_mlp_s34",
-   "est_min": 123,
+   "name": "n1500_s34",
+   "est_min": 81,
    "args": [
     "--task",
     "scatter3d",
@@ -100,19 +97,50 @@
     "TUNED/tune_s34/scatter3d/results.csv",
     "--arms",
     "gaussians",
+    "gaussians_tv",
     "--n_final",
-    "5500",
+    "1500",
     "--grid_down",
-    "1",
-    "--freeze_geometry",
-    "--gmamba",
-    "mlp",
-    "--gm_amp_only"
+    "1"
    ]
   },
   {
-   "name": "frozen_mlp16_s34",
-   "est_min": 123,
+   "name": "n1500_s20",
+   "est_min": 81,
+   "args": [
+    "--task",
+    "scatter3d",
+    "--physics",
+    "born3d",
+    "--skip_direct",
+    "--volumes",
+    "VOLUMES",
+    "--crop",
+    "0.5",
+    "--receivers",
+    "60",
+    "--noise_rel",
+    "0.1",
+    "--bounded",
+    "--init_from_grid",
+    "--samples",
+    "10",
+    "--vol_start",
+    "2",
+    "--tuned_from",
+    "TUNED/tune_s20/scatter3d/results.csv",
+    "--arms",
+    "gaussians",
+    "gaussians_tv",
+    "--n_final",
+    "1500",
+    "--grid_down",
+    "1"
+   ]
+  },
+  {
+   "name": "griddof_s34",
+   "est_min": 77,
    "args": [
     "--task",
     "scatter3d",
@@ -136,17 +164,50 @@
     "--tuned_from",
     "TUNED/tune_s34/scatter3d/results.csv",
     "--arms",
-    "gaussians",
+    "grid",
+    "grid_tv",
     "--n_final",
     "5500",
     "--grid_down",
-    "1",
-    "--freeze_geometry",
-    "--gmamba",
-    "mlp",
-    "--gm_amp_only",
-    "--gm_d_model",
-    "16"
+    "2",
+    "3",
+    "4"
+   ]
+  },
+  {
+   "name": "griddof_s20",
+   "est_min": 77,
+   "args": [
+    "--task",
+    "scatter3d",
+    "--physics",
+    "born3d",
+    "--skip_direct",
+    "--volumes",
+    "VOLUMES",
+    "--crop",
+    "0.5",
+    "--receivers",
+    "60",
+    "--noise_rel",
+    "0.1",
+    "--bounded",
+    "--init_from_grid",
+    "--samples",
+    "10",
+    "--vol_start",
+    "2",
+    "--tuned_from",
+    "TUNED/tune_s20/scatter3d/results.csv",
+    "--arms",
+    "grid",
+    "grid_tv",
+    "--n_final",
+    "5500",
+    "--grid_down",
+    "2",
+    "3",
+    "4"
    ]
   }
  ]

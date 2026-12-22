@@ -1,0 +1,64 @@
+{
+ "description": "Flow: Mamba, per-flow weights for both priors.",
+ "est_hours_2gpu": 7.7,
+ "runs": [
+  {
+   "name": "tune_mamba_transport",
+   "est_min": 460,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--val_frames",
+    "8",
+    "16",
+    "--seeds",
+    "0",
+    "--temporal_reg",
+    "0",
+    "--transport_reg",
+    "0.1",
+    "1"
+   ]
+  },
+  {
+   "name": "tune_mamba_smooth",
+   "est_min": 360,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--val_frames",
+    "8",
+    "16",
+    "--seeds",
+    "0",
+    "--temporal_reg",
+    "0.3",
+    "1"
+   ]
+  }
+ ]
+}

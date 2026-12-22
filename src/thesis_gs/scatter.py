@@ -161,12 +161,15 @@ def choose_tv(path):
 
 
 ARMS = ["grid", "grid_tv", "gaussians", "gaussians_tv"]
+# the other two cells of the prior factorial {none, l1} x {none, TV}: no prior at all, and TV without sparsity
+EXTRA_ARMS = ["grid_none", "grid_tvonly", "gaussians_none", "gaussians_tvonly"]
 
 
 def choose_arms(path):
     """From a tuning results.csv (rows with method grid/gaussians and columns l1, tv), the (l1, tv) with the
-    best mean PSNR on the tuning volumes for each of the four arms: grid and Gaussians, each with sparsity
-    only (tv = 0) and with sparsity + TV (tv > 0). Full-resolution grid only."""
+    best mean PSNR on the tuning volumes for each arm: grid and Gaussians, each with sparsity only (tv = 0),
+    with sparsity + TV, with TV only (l1 = 0) and with no prior (l1 = tv = 0). An arm without tuning rows is left
+    out. The sparsity + TV arm must use both (l1 > 0). Full-resolution grid only."""
     import pandas as pd
     df = pd.read_csv(path)
     if "down" in df:
@@ -174,14 +177,16 @@ def choose_arms(path):
     out = {}
     for kind in ("grid", "gaussians"):
         d = df[df["method"] == kind]
-        for arm, sel in ((kind, d["tv"] == 0), (kind + "_tv", d["tv"] > 0)):
+        for arm, sel in ((kind, (d["tv"] == 0) & (d["l1"] > 0)), (kind + "_tv", (d["tv"] > 0) & (d["l1"] > 0)),
+                         (kind + "_none", (d["tv"] == 0) & (d["l1"] == 0)),
+                         (kind + "_tvonly", (d["tv"] > 0) & (d["l1"] == 0))):
             by = d[sel].groupby(["l1", "tv"])["psnr"].mean()
             if by.empty:
                 continue
             l1, tv = by.idxmax()
             out[arm] = (float(l1), float(tv))
             log(f"[scatter] {arm}: tuning PSNR by (l1, tv) {by.round(3).to_dict()} -> chose l1={l1:g}, tv={tv:g}")
-            edge = [float(v) for v, grid in ((l1, sorted(d.l1.unique())), (tv, sorted(d[sel].tv.unique())))
+            edge = [float(v) for v, grid in ((l1, sorted(d[sel].l1.unique())), (tv, sorted(d[sel].tv.unique())))
                     if len(grid) > 1 and v in (grid[0], grid[-1])]
             if edge:
                 log(f"[scatter] WARNING {arm}: chosen value(s) {edge} on the edge of the tuning range")
@@ -208,14 +213,14 @@ def run_arms_volume(args, gt, op, y, field, meta, dim, cfg, seeds, n_init, n_max
             grids[key] = fit_grid_baseline(gt, op, y, iters=args.iters, l1=l1, tv=tv, down=down)
         return grids[key]
 
-    for arm in ("grid", "grid_tv"):
+    for arm in ("grid", "grid_tv", "grid_none", "grid_tvonly"):
         for l1, tv in cfg.get(arm, []):
             for down in args.grid_down:
                 rec, r = grid(l1, tv, down)
                 rows.append({**meta, "seed": 0, "method": arm if args.tuned_from else "grid", "l1": l1, "tv": tv,
                              "down": down, **r})
                 log(f"    {arm} l1={l1:g} tv={tv:g} down={down}: {r['psnr']:.2f} dB ({r['n_params']} params)")
-    for arm in ("gaussians", "gaussians_tv"):
+    for arm in ("gaussians", "gaussians_tv", "gaussians_none", "gaussians_tvonly"):
         for l1, tv in cfg.get(arm, []):
             init = grid(l1, 0.0)
             for seed in seeds:

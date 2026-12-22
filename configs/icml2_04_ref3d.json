@@ -1,10 +1,10 @@
 {
- "description": "Priority 1: the four arms at the reference size (5500 Gaussians), both noise levels. Needs TUNED = output of icml_01_tune3d.",
- "est_min_total": 452,
+ "description": "3D: all eight arms on the ten test volumes at 5500 Gaussians, both noise levels. Needs the output of icml2_01.",
+ "est_hours_2gpu": 7.3,
  "runs": [
   {
    "name": "ref_s34",
-   "est_min": 226,
+   "est_min": 441,
    "args": [
     "--task",
     "scatter3d",
@@ -28,9 +28,13 @@
     "--tuned_from",
     "TUNED/tune_s34/scatter3d/results.csv",
     "--arms",
+    "grid_none",
     "grid",
+    "grid_tvonly",
     "grid_tv",
+    "gaussians_none",
     "gaussians",
+    "gaussians_tvonly",
     "gaussians_tv",
     "--n_final",
     "5500",
@@ -40,7 +44,7 @@
   },
   {
    "name": "ref_s20",
-   "est_min": 226,
+   "est_min": 441,
    "args": [
     "--task",
     "scatter3d",
@@ -64,9 +68,13 @@
     "--tuned_from",
     "TUNED/tune_s20/scatter3d/results.csv",
     "--arms",
+    "grid_none",
     "grid",
+    "grid_tvonly",
     "grid_tv",
+    "gaussians_none",
     "gaussians",
+    "gaussians_tvonly",
     "gaussians_tv",
     "--n_final",
     "5500",

@@ -73,7 +73,9 @@ def main():
     ap.add_argument("--tuned_from", default=None,
                     help="tuning results.csv: run the four arms (grid, grid_tv, gaussians, gaussians_tv) with their own "
                          "best (l1, tv) on the tuning volumes")
-    ap.add_argument("--arms", nargs="*", default=None, choices=["grid", "grid_tv", "gaussians", "gaussians_tv"],
+    ap.add_argument("--arms", nargs="*", default=None, choices=["grid", "grid_tv", "grid_none", "grid_tvonly",
+                                                            "gaussians", "gaussians_tv", "gaussians_none",
+                                                            "gaussians_tvonly"],
                     help="with --tuned_from: which arms to run (default all four)")
     ap.add_argument("--grid_down", type=int, nargs="+", default=[1],
                     help="grid arms: unknowns on a grid this many times coarser per axis (DOF sweep)")
@@ -94,7 +96,13 @@ def main():
     ap.add_argument("--obs_ratios", type=float, nargs="+", default=[1.0, 0.1])
     ap.add_argument("--ns_noise", type=float, default=0.0)
     ap.add_argument("--deform", nargs="+", default=["mlp", "mamba"], choices=["mlp", "gru", "gru_bi", "mamba", "mamba_bi", "mamba_st", "mamba_vel", "mamba_st_vel", "static",
-                             "interp"])
+                             "interp", "interp_tr", "grid", "fr_mamba"])
+    ap.add_argument("--transport_reg", type=float, nargs="+", default=[0.0],
+                    help="weight(s) of the self-induced transport prior on the rendered vorticity (transport.py)")
+    ap.add_argument("--transport_pairs", type=int, default=4, help="consecutive frame pairs per iteration for that prior")
+    ap.add_argument("--fr_d_model", type=int, default=45, help="width of the FR-Mamba-style deformation")
+    ap.add_argument("--grid_init", default="interp", choices=["interp", "zeros"], help="start of the flow pixel grid")
+    ap.add_argument("--lr_grid", type=float, default=0.01)
     ap.add_argument("--batch_frames", type=int, default=4)
     ap.add_argument("--temporal_reg", type=float, nargs="+", default=[0.0],
                     help="weight(s) of the deformation smoothness term over time; several = one run each")

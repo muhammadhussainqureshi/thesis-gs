@@ -1,10 +1,10 @@
 {
- "description": "Priority 1, step 1: tune every arm per noise level on volumes 0-1.",
- "est_min_total": 556,
+ "description": "3D: tune the prior factorial (none / l1 / TV / l1+TV) on both substrates, both noise levels.",
+ "est_hours_2gpu": 6.2,
  "runs": [
   {
    "name": "tune_s34",
-   "est_min": 278,
+   "est_min": 371,
    "args": [
     "--task",
     "scatter3d",
@@ -24,6 +24,7 @@
     "--samples",
     "2",
     "--tune_l1",
+    "0",
     "0.1",
     "0.3",
     "1",
@@ -46,7 +47,7 @@
   },
   {
    "name": "tune_s20",
-   "est_min": 278,
+   "est_min": 371,
    "args": [
     "--task",
     "scatter3d",
@@ -66,6 +67,7 @@
     "--samples",
     "2",
     "--tune_l1",
+    "0",
     "0.1",
     "0.3",
     "1",

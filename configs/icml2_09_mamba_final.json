@@ -1,0 +1,110 @@
+{
+ "description": "Flow finals for Mamba and FR-Mamba, 1 seed x 10 flows. Needs icml2_05 and icml2_08.",
+ "est_hours_2gpu": 6.8,
+ "runs": [
+  {
+   "name": "final_fr_mamba_transport",
+   "est_min": 230,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "fr_mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--seeds",
+    "0",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_fr_mamba_transport/ns4d/results.csv",
+    "--transport_reg",
+    "1"
+   ]
+  },
+  {
+   "name": "final_mamba_transport",
+   "est_min": 230,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--seeds",
+    "0",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_mamba_transport/ns4d/results.csv",
+    "--transport_reg",
+    "1"
+   ]
+  },
+  {
+   "name": "final_fr_mamba_smooth",
+   "est_min": 180,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "fr_mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--seeds",
+    "0",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_fr_mamba_smooth/ns4d/results.csv"
+   ]
+  },
+  {
+   "name": "final_mamba_smooth",
+   "est_min": 180,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "mamba",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--seeds",
+    "0",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_mamba_smooth/ns4d/results.csv"
+   ]
+  }
+ ]
+}

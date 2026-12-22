@@ -12,8 +12,9 @@ def scan_sequential(a, b):
     """Reference: h_t = a_t * h_{t-1} + b_t along dim 1, h_{-1} = 0."""
     h = torch.zeros_like(b[:, 0])
     out = []
-    for t in range(b.shape[1]):
-        h = a[:, t] * h + b[:, t]
+    # unbind, not a[:, t]: the backward pass of each slice allocates a full-size (B, L, di, ds) zero tensor
+    for at, bt in zip(a.unbind(1), b.unbind(1)):
+        h = at * h + bt
         out.append(h)
     return torch.stack(out, 1)
 

@@ -138,6 +138,67 @@ class DeformGRU(nn.Module):
         return out if full else out[idx]
 
 
+class DeformFRMamba(nn.Module):
+    """FR-Mamba-style deformation (after Long et al., arXiv 2505.16083): a Fourier branch for space and a Mamba
+    branch for time, both multiplied by one SiLU gate and added to the input. FR-Mamba maps fixed sensors to a grid
+    and is trained on thousands of snapshots; here the same block predicts Gaussian offsets for a single sequence, so
+    the spatial branch works on the Gaussians' features averaged on a coarse periodic grid (scatter -> FFT -> keep
+    the lowest modes -> learned complex weight per mode and channel -> inverse FFT -> read back bilinearly).
+    It is our adaptation, not the authors' code (none is public)."""
+
+    def __init__(self, n_out=6, n_freq=6, d_model=45, n_layers=2, cells=32, modes=8):
+        super().__init__()
+        self.n_freq, self.cells, self.modes = n_freq, cells, modes
+        self.inp = nn.Linear(3 * 2 * n_freq, d_model)
+        self.temporal = nn.ModuleList([MambaBlock(d_model) for _ in range(n_layers)])
+        self.gates = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(n_layers)])
+        self.local = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(n_layers)])
+        # modes kx = -m..m-1, ky = 0..m-1, one complex weight per channel (a full d x d matrix per mode would be
+        # > 1M parameters); starts at zero, so the block starts as a gated Mamba
+        self.spec = nn.ParameterList([nn.Parameter(torch.zeros(2 * modes, modes, d_model, 2)) for _ in range(n_layers)])
+        self.norm = nn.LayerNorm(d_model)
+        self.head = nn.Linear(d_model, n_out)
+        nn.init.zeros_(self.head.weight)
+        nn.init.zeros_(self.head.bias)
+
+    def _spectral(self, h, mu, weight):
+        """h (N, T, d), mu (N, 2) in [0, 1) periodic."""
+        C, m, (N, T, d) = self.cells, self.modes, h.shape
+        g = torch.remainder(mu, 1.0) * C
+        i0 = torch.floor(g).long()
+        fr = g - i0
+        idx, wgt = [], []
+        for a in (0, 1):
+            for b in (0, 1):
+                idx.append(((i0[:, 0] + a) % C) * C + (i0[:, 1] + b) % C)
+                wgt.append((fr[:, 0] if a else 1 - fr[:, 0]) * (fr[:, 1] if b else 1 - fr[:, 1]))
+        num = torch.zeros(C * C, T, d, device=h.device, dtype=h.dtype)
+        den = torch.zeros(C * C, device=h.device, dtype=h.dtype)
+        for i, w in zip(idx, wgt):
+            num = num.index_add(0, i, h * w[:, None, None])
+            den = den.index_add(0, i, w)
+        grid = (num / den.clamp(min=1e-3)[:, None, None]).view(C, C, T, d)
+        fh = torch.fft.rfft2(grid, dim=(0, 1), norm="ortho")
+        W = torch.view_as_complex(weight)[:, :, None]
+        out = torch.zeros_like(fh)
+        out[:m, :m] = fh[:m, :m] * W[:m]
+        out[-m:, :m] = fh[-m:, :m] * W[m:]
+        y = torch.fft.irfft2(out, s=(C, C), dim=(0, 1), norm="ortho").reshape(C * C, T, d)
+        return sum(y[i] * w[:, None, None] for i, w in zip(idx, wgt))
+
+    def forward(self, mu_norm, t_all, idx, full=False):
+        N, T = mu_norm.shape[0], t_all.shape[0]
+        h = self.inp(torch.cat([fourier(mu_norm, self.n_freq)[:, None].expand(N, T, -1),
+                                fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq)], -1))
+        for mamba, gate, local, spec in zip(self.temporal, self.gates, self.local, self.spec):
+            g = torch.nn.functional.silu(gate(h))
+            time_b = mamba(h) - h                                             # the block adds its input itself
+            space_b = torch.nn.functional.silu(self._spectral(h, mu_norm, spec) + local(h))
+            h = h + g * time_b + g * space_b
+        out = self.head(self.norm(h)).transpose(0, 1)                         # (T, N, n_out)
+        return out if full else out[idx]
+
+
 class StaticDeform(nn.Module):
     """No deformation (ablation): the same Gaussians for every frame."""
 

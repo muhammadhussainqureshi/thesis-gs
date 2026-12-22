@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tables and the DOF figure for the ICML revision, from the output folders of the icml_* sessions.
 
-    python bin/icml_report.py out/icml_02_ref out/icml_03_sweep_small ... --out report_icml
+    python bin/icml_report.py out/icml2_04_ref3d out/icml2_06_sweep_small ... --out report_icml
 
 Writes to --out: scatter_arms.csv (mean per condition), scatter_paired.csv (paired differences over volumes with
 t 95% CIs), dof_curve.png (PSNR against degrees of freedom, one panel per object class x noise level),
@@ -15,6 +15,10 @@ import os
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+
+PRIOR = {"_none": "no prior", "": "l1", "_tvonly": "TV", "_tv": "l1 + TV"}
+ARMS = [k + p for k in ("grid", "gaussians") for p in PRIOR]
 
 
 def ci(x):
@@ -37,7 +41,7 @@ def load(folders, task):
 
 
 def scatter_report(df, out, md):
-    df = df[df["method"].isin(["grid", "grid_tv", "gaussians", "gaussians_tv"]) & ~df["run"].str.startswith("tune")]
+    df = df[df["method"].isin(ARMS) & ~df["run"].str.startswith("tune")]
     if df.empty:
         return
     df = df.copy()
@@ -69,6 +73,16 @@ def scatter_report(df, out, md):
             if c[0] == "gaussians_tv" and ("gaussians", c[1]) in cols:
                 rows.append({"cls": cls, "snr": snr, "comparison": f"TV gain for Gaussians {c[1]}",
                              **ci(g[c] - g[("gaussians", c[1])])})
+        for kind, size in (("grid", "down1"), ("gaussians", "n5500")):        # each prior against no prior
+            for p, label in PRIOR.items():
+                if p != "_none" and (kind + p, size) in cols and (kind + "_none", size) in cols:
+                    rows.append({"cls": cls, "snr": snr, "comparison": f"{kind}: {label} - no prior",
+                                 **ci(g[(kind + p, size)] - g[(kind + "_none", size)])})
+        for p, label in PRIOR.items():                                         # same prior, other substrate
+            a, b = ("gaussians" + p, "n5500"), ("grid" + p, "down1")
+            if p != "_tv" and a in cols and b in cols:
+                rows.append({"cls": cls, "snr": snr, "comparison": f"Gaussians - grid, both with {label}",
+                             **ci(g[a] - g[b])})
         if ("grid_tv", "down1") in cols and ("grid", "down1") in cols:
             rows.append({"cls": cls, "snr": snr, "comparison": "TV gain for grid",
                          **ci(g[("grid_tv", "down1")] - g[("grid", "down1")])})
@@ -93,14 +107,16 @@ def scatter_report(df, out, md):
     import matplotlib.pyplot as plt
     panels = summ[["cls", "snr"]].drop_duplicates().values.tolist()
     fig, axes = plt.subplots(1, len(panels), figsize=(4.2 * len(panels), 3.4), squeeze=False)
-    style = {"grid": ("#888888", "s", "--"), "grid_tv": ("#222222", "s", "-"),
+    style = {"grid_none": ("#bbbbbb", "s", ":"), "grid_tvonly": ("#555555", "^", "-."),
+             "gaussians_none": ("#b9d3ef", "o", ":"), "gaussians_tvonly": ("#3d7cc9", "^", "-."),
+             "grid": ("#888888", "s", "--"), "grid_tv": ("#222222", "s", "-"),
              "gaussians": ("#6a9fd8", "o", "--"), "gaussians_tv": ("#1f4e9c", "o", "-")}
     for ax, (cls, snr) in zip(axes[0], panels):
         s = summ[(summ.cls == cls) & (summ.snr == snr)]
         for m, (c, mk, ls) in style.items():
             d = s[s.method == m].sort_values("n_params")
             if len(d):
-                ax.plot(d.n_params, d.psnr, ls, marker=mk, color=c, label=m.replace("_", " + ").replace("tv", "TV"))
+                ax.plot(d.n_params, d.psnr, ls, marker=mk, color=c, label=f"{m.split('_')[0]}, {PRIOR[m[len(m.split('_')[0]):]]}")
         ax.set_xscale("log")
         ax.set_xlabel("degrees of freedom")
         ax.set_ylabel("PSNR (dB)")
@@ -116,13 +132,22 @@ def flow_report(df, out, md):
     df = df[(df["obs_ratio"] == 0.1) & df["run"].str.startswith(("final", "baseline"))]
     if df.empty:
         return
+    if "transport_reg" not in df:
+        df = df.assign(transport_reg=0.0)
+    df = df.assign(transport_reg=df["transport_reg"].fillna(0))
+    df = df.assign(deform=df["deform"] + np.where(df["transport_reg"] > 0, " + transport", ""))
     df = df.assign(ens_err=np.abs(np.log10(df["enstrophy_ratio_test"])))
     cols = {"heldout_frames_psnr": "test PSNR", "heldout_frames_ssim": "test SSIM", "spec_log_err": "spectrum err",
             "enstrophy_ratio_test": "enstrophy ratio", "ens_err": "|log10 enstrophy ratio|",
-            "train_unobs_psnr": "inpainting PSNR"}
+            "train_unobs_psnr": "inpainting PSNR",
+            "transport_residual": "transport residual"}
+    cols = {k: v for k, v in cols.items() if k in df}
     per = df.groupby(["deform", "sample"])[list(cols)].mean()
     tab = per.groupby("deform").mean().rename(columns=cols)
-    tab["λ per flow"] = df.groupby("deform")["temporal_reg"].apply(lambda s: ",".join(f"{v:g}" for v in sorted(s.unique())))
+    for c, name in (("temporal_reg", "smoothness weights"), ("transport_reg", "transport weights")):
+        tab[name] = df.groupby("deform")[c].apply(lambda s: ",".join(f"{v:g}" for v in sorted(s.unique())))
+    tab["minutes"] = df.groupby("deform")["time_s"].mean() / 60
+    tab["flows"] = df.groupby("deform")["sample"].nunique()
     tab.round(4).to_csv(os.path.join(out, "flow_metrics.csv"))
     md += ["## Flow (10% observed, seed-averaged per flow, then mean over flows)", "", tab.round(3).to_markdown(), "",
            "Spectrum err: E(k) = sum over the shell round(|k|) = k of |w_hat(k)|^2 / (2|k|^2), w_hat = FFT2(w)/(HW), "
