@@ -95,7 +95,7 @@ def main():
     ap.add_argument("--frame_dt", type=float, default=0.05)
     ap.add_argument("--obs_ratios", type=float, nargs="+", default=[1.0, 0.1])
     ap.add_argument("--ns_noise", type=float, default=0.0)
-    ap.add_argument("--deform", nargs="+", default=["mlp", "mamba"], choices=["mlp", "gru", "gru_bi", "mamba", "mamba_bi", "mamba_st", "mamba_vel", "mamba_st_vel", "static",
+    ap.add_argument("--deform", nargs="+", default=["mlp", "mamba"], choices=["mlp", "gru", "gru_bi", "mamba", "mamba_bi", "frac", "frac1", "mamba_st", "mamba_vel", "mamba_st_vel", "static",
                              "interp", "interp_tr", "grid", "fr_mamba"])
     ap.add_argument("--transport_reg", type=float, nargs="+", default=[0.0],
                     help="weight(s) of the self-induced transport prior on the rendered vorticity (transport.py)")

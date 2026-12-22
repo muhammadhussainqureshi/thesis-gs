@@ -4,6 +4,7 @@ import math
 import torch
 import torch.nn as nn
 
+from .frac import FracBlock
 from .ssm import MambaBlock, PointMambaEncoder, farthest_point_sampling, serial_orders
 
 
@@ -50,13 +51,13 @@ class DeformMamba(nn.Module):
     time (position offset at t = sum of velocities before t), instead of an independent offset per frame."""
 
     def __init__(self, n_out=6, n_freq=6, d_model=64, n_layers=2, bidirectional=False, spatial=False,
-                 velocity=False, n_patches=64, grid=(128, 128)):
+                 velocity=False, n_patches=64, grid=(128, 128), block=MambaBlock):
         super().__init__()
         self.n_freq, self.velocity, self.n_patches, self.grid = n_freq, velocity, n_patches, grid
         self.inp = nn.Linear(3 * 2 * n_freq, d_model)
-        self.blocks = nn.ModuleList([MambaBlock(d_model) for _ in range(n_layers)])
+        self.blocks = nn.ModuleList([block(d_model) for _ in range(n_layers)])
         # bidirectional: a second stack reads the trajectory backwards in time (future -> past)
-        self.blocks_bwd = nn.ModuleList([MambaBlock(d_model) for _ in range(n_layers)]) if bidirectional else None
+        self.blocks_bwd = nn.ModuleList([block(d_model) for _ in range(n_layers)]) if bidirectional else None
         if spatial:
             self.sp_in = nn.Linear(d_model, d_model)
             self.sp_pos = nn.Linear(2 * 2 * n_freq, d_model)
@@ -110,6 +111,13 @@ class DeformMamba(nn.Module):
             out = torch.cat([pos, out[:, :, 2:]], -1)
         out = out.transpose(0, 1)                                             # (T, N, n_out)
         return out if full else out[idx]
+
+
+class DeformFrac(DeformMamba):
+    """DeformMamba with fractional-order memory (frac.py). order=None learns the order; order=1.0 is the control."""
+
+    def __init__(self, order=None, d_model=68, **k):
+        super().__init__(d_model=d_model, block=lambda d: FracBlock(d, order=order), **k)
 
 
 class DeformGRU(nn.Module):

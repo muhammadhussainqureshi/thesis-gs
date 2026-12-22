@@ -15,7 +15,7 @@ import time
 import numpy as np
 import torch
 
-from .deform import DeformFRMamba, DeformGRU, DeformMLP, DeformMamba, StaticDeform, apply_deform
+from .deform import DeformFRMamba, DeformFrac, DeformGRU, DeformMLP, DeformMamba, StaticDeform, apply_deform
 from .gaussians import GaussianField
 from .metrics import psnr, rel_l2, ssim
 from .ns_data import ns_sequences
@@ -124,6 +124,7 @@ def make_net(kind, args):
             "gru_bi": lambda: DeformGRU(hidden=args.gru_bi_hidden, bidirectional=True),
             "mamba": DeformMamba, "static": StaticDeform,
             "fr_mamba": lambda: DeformFRMamba(d_model=args.fr_d_model),
+            "frac": DeformFrac, "frac1": lambda: DeformFrac(order=1.0),
             "mamba_bi": lambda: DeformMamba(bidirectional=True),
             "mamba_st": lambda: DeformMamba(spatial=True),
             "mamba_vel": lambda: DeformMamba(velocity=True),
