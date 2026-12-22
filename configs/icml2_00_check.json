@@ -60,7 +60,7 @@
   },
   {
    "name": "check_gru_transport",
-   "est_min": 18,
+   "est_min": 19,
    "args": [
     "--task",
     "ns4d",
@@ -116,7 +116,7 @@
   },
   {
    "name": "check_mlp_transport",
-   "est_min": 16,
+   "est_min": 18,
    "args": [
     "--task",
     "ns4d",

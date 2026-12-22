@@ -1,10 +1,10 @@
 {
  "description": "Flow, all 10 flows: per-flow weights for smoothness and for transport; MLP, GRU, grid.",
- "est_hours_2gpu": 10.9,
+ "est_hours_2gpu": 11.3,
  "runs": [
   {
    "name": "tune_gru_transport",
-   "est_min": 360,
+   "est_min": 380,
    "args": [
     "--task",
     "ns4d",
@@ -36,7 +36,7 @@
   },
   {
    "name": "tune_mlp_transport",
-   "est_min": 320,
+   "est_min": 352,
    "args": [
     "--task",
     "ns4d",

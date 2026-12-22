@@ -93,3 +93,27 @@ def test_choose_lambda_separates_priors(tmp_path):
     assert choose_lambda(str(p), "mlp", sample=0) == (1, 0)
     assert choose_lambda(str(p), "mlp", sample=0, transport=True) == (0, .1)
     assert choose_lambda(str(p), "mlp", sample=1, transport=True) == (0, 1)
+
+
+def test_transport_weight_chosen_across_two_tuning_files(tmp_path):
+    """icml2_02 and icml2_02b split the weights over two files: the finals must see all of them, per flow."""
+    import pandas as pd
+    from thesis_gs.ns4d import choose_lambda
+    row = lambda s, w, v: dict(deform="gru", sample=s, temporal_reg=0.0, transport_reg=w, val_frames_psnr=v)
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    pd.DataFrame([row(0, 0.3, 29.0), row(0, 1.0, 30.0), row(1, 0.3, 29.0), row(1, 1.0, 31.0)]).to_csv(a, index=False)
+    pd.DataFrame([row(0, 3.0, 32.0), row(0, 10.0, 28.0), row(1, 3.0, 30.5), row(1, 10.0, 25.0)]).to_csv(b, index=False)
+    assert choose_lambda([str(a), str(b)], "gru", sample=0, transport=True) == (0.0, 3.0)
+    assert choose_lambda([str(a), str(b)], "gru", sample=1, transport=True) == (0.0, 1.0)
+
+
+def test_final_configs_read_the_wide_tuning():
+    import json
+    import os
+    root = os.path.join(os.path.dirname(__file__), "..", "configs")
+    load = lambda n: {r["name"]: r["args"] for r in json.load(open(os.path.join(root, n)))["runs"]}
+    wide, final = load("icml2_02b_transport_wide.json"), load("icml2_03_flow_final.json")
+    for kind in ("gru", "mlp", "grid"):
+        assert f"tune_{kind}_transport_wide" in wide
+        assert f"TUNED/tune_{kind}_transport_wide/ns4d/results.csv" in final[f"final_{kind}_transport"]
+        assert not any("wide" in x for x in final[f"final_{kind}_smooth"])

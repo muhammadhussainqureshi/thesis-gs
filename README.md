@@ -25,7 +25,20 @@ Muhammad Hussain Qureshi (MSDS25010); advisor Dr. Ali Murtaza.
 | Every result (per sample, logs, figures) | [`results/`](results/) (index in [`results/README.md`](results/README.md)) |
 | Tests | [`tests/`](tests/) |
 
-## Main findings
+## Current work: ICML revision (branch `icml-revisions`, Dec 2026)
+The findings below are from Thesis I (November). The revision tests two priors and asks how much the representation adds:
+
+- **Self-induced transport prior** (`transport.py`, `--transport_reg`): each rendered vorticity frame must be carried into
+  the next one by the velocity it induces itself. It works on Gaussians and on a pixel grid alike.
+- **TV on the Gaussians as well as on the grid**, each tuned separately, so the 3D comparison uses equal priors.
+- **Fractional-order memory** (`frac.py`, `--deform frac` / `frac1`): our own diagonal implementation; tested on synthetic
+  sequences only (`bin/frac_synthetic.py`), not yet run on flows.
+
+Plan and pre-registered readings: [`docs/icml_revision/plan.md`](docs/icml_revision/plan.md).
+Status and preliminary results: [`results/2026-12-22_icml2/`](results/2026-12-22_icml2/README.md).
+To run a session on Kaggle: [`notebooks/kaggle_icml.ipynb`](notebooks/kaggle_icml.ipynb).
+
+## Main findings (Thesis I)
 **Inverse scattering.** Unbounded Gaussians lose to a regularised voxel grid almost everywhere. Rendering a bounded
 density 1 − exp(−Σ) and initialising from the grid makes them beat a *sparsity-regularised* grid under the true 3D model
 on every volume with about 9× fewer parameters. A grid with a tuned *total-variation* prior is more accurate still:
@@ -67,12 +80,16 @@ src/thesis_gs/     Python package
   volumes.py         synthetic nuclei + CytoPacq/BBBC024 loaders (.ics/.tif/.npy)
   scatter.py         physics fit (densify/prune, sparsity), voxel grid with sparsity / TV, seeds, tuning splits
   gmamba.py ssm.py   PointMamba over Gaussians; Mamba block with parallel scan, Hilbert serialisation
+  frac.py            fractional-order state-space memory (FracSSM), learned or fixed order
+  transport.py       self-induced transport prior for vorticity (Biot-Savart velocity, no extra parameters)
   ns_data.py         flow sequences from the InverseBench Navier-Stokes solver
-  deform.py          deformation networks: MLP, GRU, Mamba (causal / bidirectional / space-time), static
+  deform.py          deformation networks: MLP, GRU, Mamba (causal / bidirectional / space-time), FR-Mamba style,
+                     fractional, static
   ns4d.py            flow training and evaluation (validation split, seeds, error split, spectra, interpolation)
   metrics.py utils.py cli.py
 bin/               thesis-gs (CLI), run_experiments.py (runs a config, one log per run),
-                   ns4d_step1_report.py, scatter3d_report.py (reports with paired CIs)
+                   ns4d_step1_report.py, scatter3d_report.py, icml_report.py (reports with paired CIs),
+                   make_icml_configs.py (writes configs/icml2_*.json), frac_synthetic.py
 configs/           experiment configs (one JSON per Kaggle session)
 notebooks/         Kaggle notebooks; archive/ holds earlier rounds
 results/           all runs (see results/README.md)

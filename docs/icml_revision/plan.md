@@ -73,8 +73,9 @@ Whether the **Gaussians** gain as much is open: the CPU runs stopped after 1000 
 |---|---|---|
 | icml2_00_check | 1.2 | First look on 2 flows and T4 timings; send the result before the long sessions |
 | icml2_01_tune3d | 6.2 | 3D: tune the prior factorial (none / l1 / TV / l1+TV) on both substrates, both noise levels. |
-| icml2_02_flow_tune | 10.9 | Flow, all 10 flows: per-flow weights for smoothness and for transport; MLP, GRU, grid. |
-| icml2_03_flow_final | 8.4 | Flow finals, 3 seeds. Needs the output of icml2_02. |
+| icml2_02_flow_tune | 11.3 | Flow, all 10 flows: per-flow weights for smoothness and for transport; MLP, GRU, grid. |
+| icml2_02b_transport_wide | 3.9 | Flow, all 10 flows: transport weights 3 and 10 for GRU, MLP, grid (added Dec 22, see below). |
+| icml2_03_flow_final | 8.8 | Flow finals, 3 seeds. Needs the outputs of icml2_02 and icml2_02b. |
 | icml2_04_ref3d | 7.3 | 3D: all eight arms on the ten test volumes at 5500 Gaussians, both noise levels. Needs the output of icml2_01. |
 | icml2_05_frmamba_tune | 7.7 | Flow: FR-Mamba-style deformation, per-flow weights for both priors. |
 | icml2_06_sweep_small | 4.8 | 3D size curve: 1500 / 3000 Gaussians and coarse grids. Needs the output of icml2_01. |
@@ -83,10 +84,17 @@ Whether the **Gaussians** gain as much is open: the CPU runs stopped after 1000 
 | icml2_09_mamba_final | 6.8 | Flow finals for Mamba and FR-Mamba, 1 seed x 10 flows. Needs icml2_05 and icml2_08. |
 | icml2_10_smooth | 8.4 | 3D smooth objects (masks blurred, sigma 2 voxels): tuning and four arms, both noise levels. |
 | icml2_11_frozen | 8.0 | 3D frozen geometry: free amplitudes vs amplitudes from PointMamba / MLP / narrow MLP. Needs the output of icml2_01. |
-| total | 84.8 | **all** |
+| total | 89.5 | **all** |
 
-Hours are estimates. Not measured on a GPU yet: the cost of the transport prior, and Mamba after the scan fix (its backward
-pass allocated a full-size tensor per time step; same gradients, 2.2x faster on CPU). `icml2_00_check` measures both.
+**Change to the plan, Dec 22 (made while icml2_02 was running).** The transport range {0.03, 0.1, 0.3, 1} is extended with
+{3, 10}. Reason: on the first two flows the *validation* PSNR of GRU and MLP was highest at 1, the edge of the range, and
+still rising. The weight is still chosen per flow on validation frames only; the finals read both tuning files. The
+FR-Mamba and Mamba ranges (0.1, 1) will be revisited once icml2_02b shows where the optimum lies.
+
+Hours are estimates. Measured on a T4 (minutes per flow): with transport MLP 8.7, GRU 9.5, FR-Mamba 17, grid 1; with
+smoothness MLP 3.2, GRU 3.6, Mamba 14. The Mamba and FR-Mamba sessions should therefore finish earlier than listed.
+
+Status and results so far: [`results/2026-12-22_icml2/`](../../results/2026-12-22_icml2/README.md).
 
 ## 3. Facts for the text fixes (from existing results)
 - **Data:** BBBC024 v1, set c00 (no clustering), high-SNR, ground-truth **foreground masks**

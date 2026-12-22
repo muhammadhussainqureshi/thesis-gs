@@ -1,10 +1,10 @@
 {
- "description": "Flow finals, 3 seeds. Needs the output of icml2_02.",
- "est_hours_2gpu": 8.4,
+ "description": "Flow finals, 3 seeds. Needs the outputs of icml2_02 and icml2_02b.",
+ "est_hours_2gpu": 8.8,
  "runs": [
   {
    "name": "final_gru_transport",
-   "est_min": 270,
+   "est_min": 285,
    "args": [
     "--task",
     "ns4d",
@@ -27,6 +27,7 @@
     "--lambda_per_flow",
     "--lambda_from",
     "TUNED/tune_gru_transport/ns4d/results.csv",
+    "TUNED/tune_gru_transport_wide/ns4d/results.csv",
     "--transport_reg",
     "1"
    ]
@@ -60,7 +61,7 @@
   },
   {
    "name": "final_mlp_transport",
-   "est_min": 240,
+   "est_min": 264,
    "args": [
     "--task",
     "ns4d",
@@ -83,6 +84,7 @@
     "--lambda_per_flow",
     "--lambda_from",
     "TUNED/tune_mlp_transport/ns4d/results.csv",
+    "TUNED/tune_mlp_transport_wide/ns4d/results.csv",
     "--transport_reg",
     "1"
    ]
@@ -189,6 +191,7 @@
     "--lambda_per_flow",
     "--lambda_from",
     "TUNED/tune_grid_transport/ns4d/results.csv",
+    "TUNED/tune_grid_transport_wide/ns4d/results.csv",
     "--transport_reg",
     "1"
    ]
