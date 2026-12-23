@@ -32,6 +32,8 @@
 # - Send back: thesis_gs_run/results_<part>.zip
 # - Needs: Python 3.10+, git, an NVIDIA GPU with 16 GB, about 25 GB of disk. Everything is written to
 #   ./thesis_gs_run (change: WORK=/path). The code is fetched once; UPDATE=1 fetches the newest version.
+# - "PyTorch sees no GPU" with an older NVIDIA driver: delete thesis_gs_run/venv and run setup again with
+#   TORCH_INDEX=https://download.pytorch.org/whl/cu126 in front of the command.
 set -euo pipefail
 
 PARTS=("${@:-check}")
@@ -51,6 +53,7 @@ if [ ! -f "$WORK/venv/.ready" ]; then
   "$PYTHON" -c 'import sys; assert sys.version_info >= (3, 10), "Python 3.10 or newer is needed (set PYTHON=...)"'
   "$PYTHON" -m venv "$WORK/venv"
   "$WORK/venv/bin/pip" install -q --upgrade pip
+  [ -z "${TORCH_INDEX:-}" ] || "$WORK/venv/bin/pip" install -q torch --index-url "$TORCH_INDEX"
   "$WORK/venv/bin/pip" install -q -r "$CODE/requirements.txt" tabulate
   touch "$WORK/venv/.ready"
 fi
