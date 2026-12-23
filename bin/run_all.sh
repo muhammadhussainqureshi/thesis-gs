@@ -37,13 +37,14 @@ get() {  # get <folder>: our code at one fixed version
   [ -d "$1/.git" ] || git clone -q -b icml-revisions https://github.com/muhammadhussainqureshi/thesis-gs "$1" || return 1
   [ "$(git -C "$1" rev-parse HEAD)" = "$PIN" ] || git -C "$1" checkout -q "$PIN"
 }
-first()  { WORK="$W1" bash "$SRC/bin/run_icml_experiments.sh" "$@"; }
-second() { WORK="$W2" bash "$SRC/bin/run_cluster.sh" "$@"; }
+first()  { WORK="$W1" bash "$SRC/bin/run_icml_experiments.sh" "$@" 2>&1 | sed -u 's/ *Please send back.*//'; }
+second() { WORK="$W2" bash "$SRC/bin/run_cluster.sh" "$@" 2>&1 | sed -u 's/ *Please send back.*//'; }
 collect() {
   "$W2/venv/bin/python" - "$ROOT" <<'PY'
 import glob, os, sys, zipfile
 root = sys.argv[1]
-files = [f"{root}/icml_work/icml_results.zip", f"{root}/problems.txt"] + glob.glob(f"{root}/thesis_gs_run/results_*.zip")
+parts = [f for f in glob.glob(f"{root}/thesis_gs_run/results_*.zip") if not f.endswith("results_check.zip")]
+files = [f"{root}/icml_work/icml_results.zip", f"{root}/problems.txt"] + sorted(parts, key=os.path.getmtime)[-1:]   # the newest holds all
 with zipfile.ZipFile(f"{root}/results.zip.part", "w") as z:
     for f in files:
         if os.path.exists(f):
