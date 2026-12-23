@@ -53,7 +53,8 @@ if [ ! -f "$WORK/venv/.ready" ]; then
   "$PYTHON" -c 'import sys; assert sys.version_info >= (3, 10), "Python 3.10 or newer is needed (set PYTHON=...)"'
   "$PYTHON" -m venv "$WORK/venv"
   "$WORK/venv/bin/pip" install -q --upgrade pip
-  [ -z "${TORCH_INDEX:-}" ] || "$WORK/venv/bin/pip" install -q torch --index-url "$TORCH_INDEX"
+  # Same PyTorch as all earlier results: with 2.16 the 3D Gaussian fits came out about 0.5 dB lower (tested Dec 22, 2026)
+  "$WORK/venv/bin/pip" install -q torch==2.11.0 ${TORCH_INDEX:+--index-url "$TORCH_INDEX"}
   "$WORK/venv/bin/pip" install -q -r "$CODE/requirements.txt" tabulate
   touch "$WORK/venv/.ready"
 fi

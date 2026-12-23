@@ -8,7 +8,7 @@
 #
 #    1.  bash run_icml_experiments.sh setup     Installs everything and downloads the code and data.
 #                                               Needs internet, no GPU. Fine on a login node.
-#    2.  bash run_icml_experiments.sh check     About 30 minutes on one GPU. Compares four short runs with our
+#    2.  bash run_icml_experiments.sh check     About 20 minutes on one T4 GPU. Compares four short runs with our
 #                                               own numbers and prints PASS or DIFFERENT for each.
 #                                               Please send us the output before step 3.
 #    3.  bash run_icml_experiments.sh 3d        Main job: 22 runs, about 57 GPU-hours on a T4.
@@ -43,6 +43,7 @@ REPO="https://github.com/muhammadhussainqureshi/thesis-gs"
 COMMIT="125f6cb86c4bad2593e3181fae9a6657943641d7"
 WORK="${WORK:-$PWD/icml_work}"
 PYTHON="${PYTHON:-python3}"
+TORCH_VERSION="2.11.0"          # please do not change, see setup()
 mkdir -p "$WORK"; WORK="$(cd "$WORK" && pwd)"
 CODE="$WORK/thesis-gs"; VENV="$WORK/venv"; PY="$VENV/bin/python"
 export WORK CODE
@@ -258,10 +259,10 @@ def compare():
             got = [float(r[col]) for r in rows if all(r[k] == v for k, v in where.items())]
         except (OSError, KeyError, ValueError):
             got = []
-        ok = len(got) == len(want) and all(abs(a - b) <= 0.5 for a, b in zip(got, want))
+        ok = len(got) == len(want) and all(abs(a - b) <= 0.2 for a, b in zip(got, want))
         f = lambda v: " / ".join(f"{x:.2f}" for x in v) or "no result"
         lines.append(f"{label:34s} {f(want):>18s} {f(got):>18s}   {'PASS' if ok else 'DIFFERENT'}")
-    lines.append("PSNR in dB. PASS means within 0.5 dB.")
+    lines.append("PSNR in dB. PASS means within 0.2 dB.")
     text = "\n".join(lines)
     open(f"{OUT}/check.txt", "w").write(text + "\n")
     print("\n" + text)
@@ -332,7 +333,9 @@ setup() {
   say "Python packages (several GB, a few minutes)"
   [ -x "$PY" ] || "$PYTHON" -m venv "$VENV" || die "Could not make a virtual environment. Load a full Python module, or set PYTHON."
   "$PY" -m pip install -q --upgrade pip
-  if [ -n "${TORCH_INDEX:-}" ]; then "$PY" -m pip install -q --force-reinstall torch --index-url "$TORCH_INDEX"; fi
+  # Same PyTorch as all our earlier results. With 2.16 the 3D Gaussian fits came out about 0.5 dB lower (tested Dec 22).
+  if [ -n "${TORCH_INDEX:-}" ]; then "$PY" -m pip install -q --force-reinstall "torch==$TORCH_VERSION" --index-url "$TORCH_INDEX"
+  else "$PY" -m pip install -q "torch==$TORCH_VERSION"; fi
   "$PY" -m pip install -q -r "$CODE/requirements.txt" tabulate
   say "Data"
   mkdir -p "$WORK/data"
