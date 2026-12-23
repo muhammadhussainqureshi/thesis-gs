@@ -10,8 +10,7 @@
 #                                               Needs internet, no GPU. Fine on a login node.
 #    2.  bash run_icml_experiments.sh check     About 20 minutes on one T4 GPU. Compares four short runs with our
 #                                               own numbers and prints PASS or DIFFERENT for each.
-#                                               Please send us the output before step 3.
-#    3.  bash run_icml_experiments.sh 3d        Main job: 22 runs, about 57 GPU-hours on a T4.
+##    3.  bash run_icml_experiments.sh 3d        Main job: 22 runs, about 57 GPU-hours on a T4.
 #                                               Uses every GPU it is given, one run per GPU: about 15 hours
 #                                               on four T4 GPUs, less on newer ones.
 #
