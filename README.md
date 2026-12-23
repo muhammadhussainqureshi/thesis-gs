@@ -33,6 +33,10 @@ The findings below are from Thesis I (November). The revision tests two priors a
 - **TV on the Gaussians as well as on the grid**, each tuned separately, so the 3D comparison uses equal priors.
 - **Fractional-order memory** (`frac.py`, `--deform frac` / `frac1`): our own diagonal implementation; tested on synthetic
   sequences only (`bin/frac_synthetic.py`), not yet run on flows.
+- **Neural operator trained across flows** (`operators.py`, `ns_operator.py`): written and tested on CPU, not yet trained.
+
+New ideas, rules and hours: [`docs/icml_revision/new_ideas.md`](docs/icml_revision/new_ideas.md). All experiments on a cluster,
+in parts: [`bin/run_cluster.sh`](bin/run_cluster.sh).
 
 Plan and pre-registered readings: [`docs/icml_revision/plan.md`](docs/icml_revision/plan.md).
 Status and preliminary results: [`results/2026-12-22_icml2/`](results/2026-12-22_icml2/README.md).

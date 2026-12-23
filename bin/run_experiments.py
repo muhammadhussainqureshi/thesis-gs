@@ -47,6 +47,9 @@ def main():
         cfg = json.load(f)
     os.makedirs(os.path.join(a.out, "logs"), exist_ok=True)
     gpus = count_gpus()
+    # the GPUs we were given (a cluster may assign 2,3 of 8), else all of them
+    devices = [x for x in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if x] or [str(i) for i in range(gpus)]
+    gpus = len(devices) if gpus else 0
     workers = a.workers or max(gpus, 1)
     status, lock, t_start = {}, threading.Lock(), time.time()
     todo = [r for r in cfg["runs"] if not a.only or r["name"] in a.only]
@@ -102,7 +105,7 @@ def main():
         print(f"\n===== {name} (worker {w}): {' '.join(args)}", flush=True)
         env = dict(os.environ)
         if gpus > 1:
-            env["CUDA_VISIBLE_DEVICES"] = str(w % gpus)
+            env["CUDA_VISIBLE_DEVICES"] = devices[w % len(devices)]
         t0 = time.time()
         tag = f"[{name}] " if workers > 1 else ""
         with open(log_path, "w") as logf:

@@ -1,0 +1,70 @@
+{
+ "description": "81 frames, 5% observed. Needs icml3_01.",
+ "est_hours_2gpu": 7.2,
+ "runs": [
+  {
+   "name": "long81_frac_obs0.05",
+   "est_min": 430,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.05",
+    "--samples",
+    "10",
+    "--deform",
+    "frac",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--frames",
+    "81",
+    "--seeds",
+    "0",
+    "--batch_frames",
+    "8",
+    "--transport_pairs",
+    "8",
+    "--transport_reg",
+    "1",
+    "--lambda_from",
+    "TUNED/tune_frac_transport/ns4d/results.csv"
+   ]
+  },
+  {
+   "name": "long81_frac1_obs0.05",
+   "est_min": 430,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.05",
+    "--samples",
+    "10",
+    "--deform",
+    "frac1",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--frames",
+    "81",
+    "--seeds",
+    "0",
+    "--batch_frames",
+    "8",
+    "--transport_pairs",
+    "8",
+    "--transport_reg",
+    "1",
+    "--lambda_from",
+    "TUNED/tune_frac1_transport/ns4d/results.csv"
+   ]
+  }
+ ]
+}

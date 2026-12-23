@@ -3,6 +3,7 @@ import math
 
 import torch
 import torch.nn as nn
+from torch.utils.checkpoint import checkpoint
 
 from .frac import FracBlock
 from .ssm import MambaBlock, PointMambaEncoder, farthest_point_sampling, serial_orders
@@ -16,13 +17,19 @@ def fourier(x, n_freq):
     return torch.cat([torch.sin(a), torch.cos(a)], -1).flatten(-2)
 
 
+def time_freqs(T, n_freq=6):
+    """Fourier frequencies in time: 6 for 21 frames, one more for each doubling, so the features resolve the same
+    number of frames whatever the length (t is scaled to [0, 1])."""
+    return n_freq + max(0, round(math.log2(max(T - 1, 1) / 20)))
+
+
 class DeformMLP(nn.Module):
     """4DGS-style: (canonical Gaussian position, time) -> parameter offsets, independently per (Gaussian, t)."""
 
-    def __init__(self, n_out=6, n_freq=6, width=128, depth=3):
+    def __init__(self, n_out=6, n_freq=6, width=128, depth=3, n_freq_t=None):
         super().__init__()
-        self.n_freq = n_freq
-        layers, d_in = [], 3 * 2 * n_freq
+        self.n_freq, self.n_freq_t = n_freq, n_freq_t or n_freq
+        layers, d_in = [], 2 * 2 * n_freq + 2 * self.n_freq_t
         for _ in range(depth):
             layers += [nn.Linear(d_in, width), nn.SiLU()]
             d_in = width
@@ -36,7 +43,7 @@ class DeformMLP(nn.Module):
         t = t_all[idx]
         N, B = mu_norm.shape[0], t.shape[0]
         x = torch.cat([fourier(mu_norm, self.n_freq)[None].expand(B, N, -1),
-                       fourier(t[:, None, None].expand(B, N, 1), self.n_freq)], -1)
+                       fourier(t[:, None, None].expand(B, N, 1), self.n_freq_t)], -1)
         return self.head(self.body(x))
 
 
@@ -51,10 +58,11 @@ class DeformMamba(nn.Module):
     time (position offset at t = sum of velocities before t), instead of an independent offset per frame."""
 
     def __init__(self, n_out=6, n_freq=6, d_model=64, n_layers=2, bidirectional=False, spatial=False,
-                 velocity=False, n_patches=64, grid=(128, 128), block=MambaBlock):
+                 velocity=False, n_patches=64, grid=(128, 128), block=MambaBlock, n_freq_t=None):
         super().__init__()
+        self.n_freq_t = n_freq_t or n_freq
         self.n_freq, self.velocity, self.n_patches, self.grid = n_freq, velocity, n_patches, grid
-        self.inp = nn.Linear(3 * 2 * n_freq, d_model)
+        self.inp = nn.Linear(2 * 2 * n_freq + 2 * self.n_freq_t, d_model)
         self.blocks = nn.ModuleList([block(d_model) for _ in range(n_layers)])
         # bidirectional: a second stack reads the trajectory backwards in time (future -> past)
         self.blocks_bwd = nn.ModuleList([block(d_model) for _ in range(n_layers)]) if bidirectional else None
@@ -73,6 +81,11 @@ class DeformMamba(nn.Module):
         nn.init.zeros_(self.head.weight)
         nn.init.zeros_(self.head.bias)
 
+    def _stack(self, h):
+        for b in self.blocks:
+            h = b(h)
+        return h
+
     def _make_patches(self, mu_norm):
         pts = mu_norm.detach() * torch.tensor(self.grid, device=mu_norm.device, dtype=mu_norm.dtype)
         key = farthest_point_sampling(pts, self.n_patches)
@@ -83,11 +96,17 @@ class DeformMamba(nn.Module):
     def forward(self, mu_norm, t_all, idx, full=False):
         N, T = mu_norm.shape[0], t_all.shape[0]
         x = torch.cat([fourier(mu_norm, self.n_freq)[:, None].expand(N, T, -1),
-                       fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq)], -1)
+                       fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq_t)], -1)
         h0 = self.inp(x)
         h = h0
-        for b in self.blocks:
-            h = b(h)
+        if T > 32 and self.training and any(isinstance(b, MambaBlock) for b in self.blocks):
+            # each Gaussian is its own sequence: chunks with recomputation, or 81 frames do not fit in 16 GB
+            # (and the plain loop: the parallel scan stores every one of its doubling steps)
+            for b in self.blocks:
+                b.parallel = False
+            h = torch.cat([checkpoint(self._stack, c, use_reentrant=False) for c in h.split(512)])
+        else:
+            h = self._stack(h)
         if self.blocks_bwd is not None:
             hb = torch.flip(h0, [1])
             for b in self.blocks_bwd:
@@ -124,10 +143,10 @@ class DeformGRU(nn.Module):
     """Recurrent control for DeformMamba: the same inputs (Fourier features of canonical position and t), each
     Gaussian's trajectory read causally in time, but by a GRU instead of Mamba blocks. Same output head."""
 
-    def __init__(self, n_out=6, n_freq=6, hidden=103, n_layers=1, bidirectional=False):
+    def __init__(self, n_out=6, n_freq=6, hidden=103, n_layers=1, bidirectional=False, n_freq_t=None):
         super().__init__()
-        self.n_freq = n_freq
-        self.inp = nn.Linear(3 * 2 * n_freq, hidden)
+        self.n_freq, self.n_freq_t = n_freq, n_freq_t or n_freq
+        self.inp = nn.Linear(2 * 2 * n_freq + 2 * self.n_freq_t, hidden)
         # bidirectional: the trajectory is also read from the future to the past, so an unobserved frame sees
         # both neighbours (the task is interpolation; the causal models only see the past)
         self.gru = nn.GRU(hidden, hidden, num_layers=n_layers, batch_first=True, bidirectional=bidirectional)
@@ -140,7 +159,7 @@ class DeformGRU(nn.Module):
     def forward(self, mu_norm, t_all, idx, full=False):
         N, T = mu_norm.shape[0], t_all.shape[0]
         x = torch.cat([fourier(mu_norm, self.n_freq)[:, None].expand(N, T, -1),
-                       fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq)], -1)
+                       fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq_t)], -1)
         h, _ = self.gru(self.inp(x))
         out = self.head(self.norm(h)).transpose(0, 1)                         # (T, N, n_out)
         return out if full else out[idx]
@@ -154,10 +173,11 @@ class DeformFRMamba(nn.Module):
     the lowest modes -> learned complex weight per mode and channel -> inverse FFT -> read back bilinearly).
     It is our adaptation, not the authors' code (none is public)."""
 
-    def __init__(self, n_out=6, n_freq=6, d_model=45, n_layers=2, cells=32, modes=8):
+    def __init__(self, n_out=6, n_freq=6, d_model=45, n_layers=2, cells=32, modes=8, n_freq_t=None):
         super().__init__()
         self.n_freq, self.cells, self.modes = n_freq, cells, modes
-        self.inp = nn.Linear(3 * 2 * n_freq, d_model)
+        self.n_freq_t = n_freq_t or n_freq
+        self.inp = nn.Linear(2 * 2 * n_freq + 2 * self.n_freq_t, d_model)
         self.temporal = nn.ModuleList([MambaBlock(d_model) for _ in range(n_layers)])
         self.gates = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(n_layers)])
         self.local = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(n_layers)])
@@ -197,7 +217,7 @@ class DeformFRMamba(nn.Module):
     def forward(self, mu_norm, t_all, idx, full=False):
         N, T = mu_norm.shape[0], t_all.shape[0]
         h = self.inp(torch.cat([fourier(mu_norm, self.n_freq)[:, None].expand(N, T, -1),
-                                fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq)], -1))
+                                fourier(t_all[None, :, None].expand(N, T, 1), self.n_freq_t)], -1))
         for mamba, gate, local, spec in zip(self.temporal, self.gates, self.local, self.spec):
             g = torch.nn.functional.silu(gate(h))
             time_b = mamba(h) - h                                             # the block adds its input itself

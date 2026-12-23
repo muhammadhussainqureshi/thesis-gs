@@ -6,6 +6,8 @@ Tasks:
               or true 3D Born scattering with sensors on a sphere (--physics born3d).
   ns4d      : 4D Gaussian Splatting (2D + time) on Navier-Stokes vorticity; deformation MLP / Mamba / static.
 
+  ns_operator : a neural operator trained on many Navier-Stokes flows, then refined on each test flow.
+
 Usage:  python -m thesis_gs --task all --data_dir data --out outputs      (add --quick for a smoke test)
 """
 import argparse
@@ -16,13 +18,15 @@ import time
 import torch
 
 from .ns4d import run_ns4d
+from .ns_operator import run_ns_operator
+from .operators import OUTPUT, SPATIAL, TEMPORAL
 from .scatter import run_scatter
 from .utils import log
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--task", default="all", choices=["scatter2d", "scatter3d", "ns4d", "all"])
+    ap.add_argument("--task", default="all", choices=["scatter2d", "scatter3d", "ns4d", "ns_operator", "all"])
     ap.add_argument("--out", default="outputs")
     ap.add_argument("--data_dir", default="data", help="where the CaltechDATA zips are (or will be downloaded)")
     ap.add_argument("--local_dir", default="/tmp/thesis_data", help="fast local folder for unzipped data")
@@ -119,15 +123,42 @@ def main():
                     help="with --lambda_from: choose the smoothness weight per flow on that flow's validation frames")
     ap.add_argument("--lr_gauss", type=float, default=0.01)
     ap.add_argument("--lr_net", type=float, default=1e-3)
+    ap.add_argument("--flows", type=int, nargs="*", default=None, help="only these of the --samples flows (to split long runs)")
+    ap.add_argument("--reynolds", type=float, default=200.0, help="Reynolds number of the test flows")
+    # neural operator
+    ap.add_argument("--op_spatial", default="fourier", choices=SPATIAL)
+    ap.add_argument("--op_temporal", default="mamba", choices=TEMPORAL)
+    ap.add_argument("--op_output", default="grid", choices=OUTPUT)
+    ap.add_argument("--op_width", type=int, default=64)
+    ap.add_argument("--op_layers", type=int, default=4)
+    ap.add_argument("--op_flows", type=int, default=2000, help="training flows (InverseBench training set)")
+    ap.add_argument("--op_heldout", type=int, default=90, help="further flows kept out of training, for error bars")
+    ap.add_argument("--op_steps", type=int, default=40000)
+    ap.add_argument("--op_batch", type=int, default=4, help="flows per step")
+    ap.add_argument("--op_decode", type=int, default=8, help="frames per flow that enter the loss in one step")
+    ap.add_argument("--op_lr", type=float, default=1e-3)
+    ap.add_argument("--op_ratio", type=float, default=0.1, help="share of observed pixels in training")
+    ap.add_argument("--op_data_only", action="store_true", help="only make the training flows, then stop")
+    ap.add_argument("--op_max_hours", type=float, default=None,
+                    help="stop training after this long with a checkpoint (exit code 3); the same command continues it")
+    ap.add_argument("--op_eval", nargs="*", default=["0.1:21:200:0"],
+                    help="test settings ratio:frames:Reynolds:noise; the first one is also refined on each flow")
+    ap.add_argument("--op_refine_iters", type=int, default=500)
     ap.add_argument("--quick", action="store_true", help="tiny settings for a smoke test")
+    ap.add_argument("--quick_iters", type=int, default=40)
     args = ap.parse_args()
 
     if args.gm_amp_only and not args.freeze_geometry:
         ap.error("--gm_amp_only needs --freeze_geometry")
     if args.quick:
-        args.samples, args.iters = 1, 40
+        args.samples, args.iters = 1, args.quick_iters
         args.receivers, args.depth, args.frames = [360, 60], 16, 6
-        args.obs_ratios = [0.1]
+        args.obs_ratios, args.flows = args.obs_ratios[:1] if args.task == "ns4d" else [0.1], None
+        args.val_frames = [4] if args.val_frames else []
+        args.op_flows, args.op_heldout, args.op_steps, args.op_batch, args.op_decode = 3, 1, 12, 2, 2
+        args.op_width, args.op_layers, args.op_refine_iters = 16, 1, 5
+        args.op_eval = [":".join([e.split(":")[0], str(min(int(e.split(":")[1]), n))] + e.split(":")[2:])
+                        for e, n in zip(args.op_eval, [6, 9, 9, 9, 9, 9, 9])]
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "run_config.json"), "w") as f:
         json.dump(vars(args), f, indent=1)
@@ -138,7 +169,7 @@ def main():
     tasks = ["scatter2d", "scatter3d", "ns4d"] if args.task == "all" else [args.task]
     user_n, user_w = args.n_gauss, args.window
     for task in tasks:
-        defaults = {"scatter2d": (2000, 8), "scatter3d": (8000, 6), "ns4d": (2000, 10)}[task]
+        defaults = {"scatter2d": (2000, 8), "scatter3d": (8000, 6), "ns4d": (2000, 10), "ns_operator": (2000, 10)}[task]
         args.n_gauss = user_n or (defaults[0] // (10 if args.quick else 1))
         args.window = user_w or defaults[1]
         t0 = time.time()
@@ -146,6 +177,8 @@ def main():
             run_scatter(args, 2)
         elif task == "scatter3d":
             run_scatter(args, 3)
+        elif task == "ns_operator":
+            run_ns_operator(args)
         else:
             run_ns4d(args)
         log(f"===== {task} finished in {(time.time() - t0) / 60:.1f} min. Results in {os.path.join(args.out, task)}")

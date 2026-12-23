@@ -1,0 +1,66 @@
+{
+ "description": "Operator with fractional memory against order 1, Gaussian output.",
+ "est_hours_2gpu": 8.9,
+ "runs": [
+  {
+   "name": "op_fourier_frac_gauss_s0",
+   "est_min": 534,
+   "args": [
+    "--task",
+    "ns_operator",
+    "--samples",
+    "10",
+    "--op_spatial",
+    "fourier",
+    "--op_temporal",
+    "frac",
+    "--op_output",
+    "gauss",
+    "--op_steps",
+    "30000",
+    "--seeds",
+    "0",
+    "--op_eval",
+    "0.1:21:200:0",
+    "0.05:21:200:0",
+    "0.02:21:200:0",
+    "0.1:81:200:0",
+    "0.1:161:200:0",
+    "0.05:81:200:0",
+    "0.1:21:100:0",
+    "0.1:21:1000:0",
+    "0.1:21:200:0.05"
+   ]
+  },
+  {
+   "name": "op_fourier_frac1_gauss_s0",
+   "est_min": 534,
+   "args": [
+    "--task",
+    "ns_operator",
+    "--samples",
+    "10",
+    "--op_spatial",
+    "fourier",
+    "--op_temporal",
+    "frac1",
+    "--op_output",
+    "gauss",
+    "--op_steps",
+    "30000",
+    "--seeds",
+    "0",
+    "--op_eval",
+    "0.1:21:200:0",
+    "0.05:21:200:0",
+    "0.02:21:200:0",
+    "0.1:81:200:0",
+    "0.1:161:200:0",
+    "0.05:81:200:0",
+    "0.1:21:100:0",
+    "0.1:21:1000:0",
+    "0.1:21:200:0.05"
+   ]
+  }
+ ]
+}

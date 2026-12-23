@@ -15,7 +15,7 @@ import time
 import numpy as np
 import torch
 
-from .deform import DeformFRMamba, DeformFrac, DeformGRU, DeformMLP, DeformMamba, StaticDeform, apply_deform
+from .deform import DeformFRMamba, DeformFrac, DeformGRU, DeformMLP, DeformMamba, StaticDeform, apply_deform, time_freqs
 from .gaussians import GaussianField
 from .metrics import psnr, rel_l2, ssim
 from .ns_data import ns_sequences
@@ -119,16 +119,53 @@ def interp_baseline(obs, mask, train_idx, T):
 
 
 def make_net(kind, args):
-    return {"mlp": lambda: DeformMLP(width=args.mlp_width),
-            "gru": lambda: DeformGRU(hidden=args.gru_hidden),
-            "gru_bi": lambda: DeformGRU(hidden=args.gru_bi_hidden, bidirectional=True),
-            "mamba": DeformMamba, "static": StaticDeform,
-            "fr_mamba": lambda: DeformFRMamba(d_model=args.fr_d_model),
-            "frac": DeformFrac, "frac1": lambda: DeformFrac(order=1.0),
-            "mamba_bi": lambda: DeformMamba(bidirectional=True),
-            "mamba_st": lambda: DeformMamba(spatial=True),
-            "mamba_vel": lambda: DeformMamba(velocity=True),
-            "mamba_st_vel": lambda: DeformMamba(spatial=True, velocity=True)}[kind]()
+    ft = dict(n_freq_t=time_freqs(args.frames))
+    return {"mlp": lambda: DeformMLP(width=args.mlp_width, **ft),
+            "gru": lambda: DeformGRU(hidden=args.gru_hidden, **ft),
+            "gru_bi": lambda: DeformGRU(hidden=args.gru_bi_hidden, bidirectional=True, **ft),
+            "mamba": lambda: DeformMamba(**ft), "static": StaticDeform,
+            "fr_mamba": lambda: DeformFRMamba(d_model=args.fr_d_model, **ft),
+            "frac": lambda: DeformFrac(**ft), "frac1": lambda: DeformFrac(order=1.0, **ft),
+            "mamba_bi": lambda: DeformMamba(bidirectional=True, **ft),
+            "mamba_st": lambda: DeformMamba(spatial=True, **ft),
+            "mamba_vel": lambda: DeformMamba(velocity=True, **ft),
+            "mamba_st_vel": lambda: DeformMamba(spatial=True, velocity=True, **ft)}[kind]()
+
+
+def observe(seq, si, ratio, args, dev):
+    """The observations of flow si: a random mask with this share of pixels per frame, and the (noisy) values.
+    One fixed seed per flow, so every method and the operator see the same pixels."""
+    gen = torch.Generator(device=dev).manual_seed(500 + si)
+    mask = (torch.rand(seq.shape, generator=gen, device=dev) < ratio).float()
+    return mask, seq + args.ns_noise * torch.randn(seq.shape, generator=gen, device=dev)
+
+
+def score(rec, seq, mask, train, val, test, ftype, spec_gt, key, frame_dt):
+    """All metrics of one reconstruction: (summary dict, per-frame rows, spectrum rows)."""
+    res, frame_rows = {}, []
+    for name, idx in [("train_frames", train), ("val_frames", val), ("heldout_frames", test)]:
+        if not idx:
+            continue
+        res[f"{name}_rel_l2"] = float(np.mean([rel_l2(rec[k], seq[k]) for k in idx]))
+        res[f"{name}_psnr"] = float(np.mean([psnr(rec[k], seq[k], PEAK) for k in idx]))
+        res[f"{name}_ssim"] = float(np.mean([ssim(rec[k], seq[k], PEAK) for k in idx]))
+    # error split: observed pixels (training fit) / unobserved pixels of training frames
+    res["train_obs_psnr"] = float(np.mean([psnr_region(rec[k], seq[k], mask[k]) for k in train]))
+    res["train_unobs_psnr"] = float(np.mean([psnr_region(rec[k], seq[k], 1 - mask[k]) for k in train]))
+    for k in range(seq.shape[0]):
+        tr = ftype[k] == "train"
+        frame_rows.append({**key, "frame": k, "frame_type": ftype[k], "psnr_all": psnr(rec[k], seq[k], PEAK),
+                           "psnr_obs": psnr_region(rec[k], seq[k], mask[k]) if tr else np.nan,
+                           "psnr_unobs": psnr_region(rec[k], seq[k], 1 - mask[k]) if tr else np.nan,
+                           "enstrophy_ratio": enstrophy(rec[k]) / enstrophy(seq[k])})
+    spec = np.mean([energy_spectrum(rec[k]) for k in test], 0)
+    kk = np.arange(1, len(spec) + 1)
+    good = (kk <= 32) & (spec_gt > 1e-8 * spec_gt.max())                      # resolved, non-negligible shells
+    res["spec_log_err"] = float(np.mean(np.abs(np.log10(np.maximum(spec[good], 1e-30) / spec_gt[good]))))
+    res["enstrophy_ratio_test"] = float(np.mean([enstrophy(rec[k]) / enstrophy(seq[k]) for k in test]))
+    res["transport_residual"] = float(transport_loss(rec[:-1], rec[1:], frame_dt))
+    spec_rows = [{**key, "k": int(k), "E_rec": float(e), "E_gt": float(g)} for k, e, g in zip(kk, spec, spec_gt)]
+    return res, frame_rows, spec_rows
 
 
 def pair_batch(T, n, dev):
@@ -137,12 +174,13 @@ def pair_batch(T, n, dev):
     return k, k + 1
 
 
-def train_grid(lam, tr, seed, si, obs, mask, train_idx, args, dev):
+def train_grid(lam, tr, seed, si, obs, mask, train_idx, args, dev, init=None):
     """Substrate control for the flow: one free value per pixel and frame, the same data term, optimiser length and
-    priors as the Gaussians (temporal smoothness of the values, self-induced transport)."""
+    priors as the Gaussians (temporal smoothness of the values, self-induced transport). init: starting fields."""
     T = obs.shape[0]
     torch.manual_seed(si + 1000 * seed)
-    x = (interp_baseline(obs, mask, train_idx.tolist(), T) if args.grid_init == "interp"
+    x = (init.clone() if init is not None else
+         interp_baseline(obs, mask, train_idx.tolist(), T) if args.grid_init == "interp"
          else torch.zeros_like(obs)).to(dev).requires_grad_(True)
     opt = torch.optim.Adam([{"params": [x], "lr": args.lr_grid, "base_lr": args.lr_grid}])
     m = mask[train_idx]
@@ -240,9 +278,9 @@ def run_ns4d(args):
     rows, frame_rows, spec_rows, examples = [], [], [], {}
     for ratio in args.obs_ratios:
         for si, seq in enumerate(seqs):
-            gen = torch.Generator(device=dev).manual_seed(500 + si)
-            mask = (torch.rand(seq.shape, generator=gen, device=dev) < ratio).float()   # observed pixels per frame
-            obs = seq + args.ns_noise * torch.randn(seq.shape, generator=gen, device=dev)
+            if args.flows is not None and si not in args.flows:
+                continue
+            mask, obs = observe(seq, si, ratio, args, dev)
             spec_gt = np.mean([energy_spectrum(seq[k]) for k in test], 0)
             for kind in args.deform:
                 lam_list = lams[kind]
@@ -264,36 +302,11 @@ def run_ns4d(args):
                             rec, net, canon = train_model(kind, lam, seed, si, obs, mask, train_idx, t_all,
                                                           field, args, dev, tr=tr)
                         train_time = time.time() - t0
-                        key = dict(obs_ratio=ratio, sample=si, deform=kind, temporal_reg=lam, transport_reg=tr, seed=seed)
-                        res = {}
-                        for name, idx in [("train_frames", train), ("val_frames", val), ("heldout_frames", test)]:
-                            if not idx:
-                                continue
-                            res[f"{name}_rel_l2"] = float(np.mean([rel_l2(rec[k], seq[k]) for k in idx]))
-                            res[f"{name}_psnr"] = float(np.mean([psnr(rec[k], seq[k], PEAK) for k in idx]))
-                            res[f"{name}_ssim"] = float(np.mean([ssim(rec[k], seq[k], PEAK) for k in idx]))
-                        # error split: observed pixels (training fit) / unobserved pixels of training frames
-                        res["train_obs_psnr"] = float(np.mean([psnr_region(rec[k], seq[k], mask[k]) for k in train]))
-                        res["train_unobs_psnr"] = float(np.mean([psnr_region(rec[k], seq[k], 1 - mask[k])
-                                                                 for k in train]))
-                        for k in range(T):
-                            frame_rows.append({**key, "frame": k, "frame_type": ftype[k],
-                                               "psnr_all": psnr(rec[k], seq[k], PEAK),
-                                               "psnr_obs": psnr_region(rec[k], seq[k], mask[k])
-                                               if ftype[k] == "train" else np.nan,
-                                               "psnr_unobs": psnr_region(rec[k], seq[k], 1 - mask[k])
-                                               if ftype[k] == "train" else np.nan,
-                                               "enstrophy_ratio": enstrophy(rec[k]) / enstrophy(seq[k])})
-                        spec = np.mean([energy_spectrum(rec[k]) for k in test], 0)
-                        kk = np.arange(1, len(spec) + 1)
-                        good = (kk <= 32) & (spec_gt > 1e-8 * spec_gt.max())          # resolved, non-negligible shells
-                        res["spec_log_err"] = float(np.mean(np.abs(np.log10(np.maximum(spec[good], 1e-30)
-                                                                            / spec_gt[good]))))
-                        res["enstrophy_ratio_test"] = float(np.mean([enstrophy(rec[k]) / enstrophy(seq[k])
-                                                                     for k in test]))
-                        spec_rows += [{**key, "k": int(k), "E_rec": float(e), "E_gt": float(g)}
-                                      for k, e, g in zip(kk, spec, spec_gt)]
-                        res["transport_residual"] = float(transport_loss(rec[:-1], rec[1:], args.frame_dt))
+                        key = dict(obs_ratio=ratio, sample=si, deform=kind, temporal_reg=lam, transport_reg=tr, seed=seed,
+                                   frames=T, reynolds=args.reynolds, ns_noise=args.ns_noise)
+                        res, fr, sp = score(rec, seq, mask, train, val, test, ftype, spec_gt, key, args.frame_dt)
+                        frame_rows += fr
+                        spec_rows += sp
                         n_net = sum(p.numel() for p in net.parameters()) if net is not None else 0
                         rows.append({**key, **res, "n_gauss": canon.shape[0] if canon is not None else 0,
                                      "net_params": n_net, "time_s": round(train_time, 1)})

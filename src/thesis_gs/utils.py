@@ -70,12 +70,14 @@ def ensure_lmdb_dataset(name, data_dir, local_dir):
     if not os.path.exists(zip_path):
         import requests
         log(f"Downloading {name}.zip from CaltechDATA ...")
-        r = requests.get(f"{CALTECH}/{name}.zip?download=1", headers=UA, timeout=300)
-        if r.status_code != 200 or r.content[:2] != b"PK":
+        with requests.get(f"{CALTECH}/{name}.zip?download=1", headers=UA, timeout=300, stream=True) as r:
+            if r.status_code == 200:                          # in pieces: the training set is 1.2 GB
+                with open(zip_path + ".part", "wb") as f:
+                    shutil.copyfileobj(r.raw, f, 1 << 20)
+        if r.status_code != 200 or not zipfile.is_zipfile(zip_path + ".part"):
             raise RuntimeError(f"Download of {name}.zip failed (HTTP {r.status_code}). Download it manually from "
                                f"https://data.caltech.edu/records/zg89b-mpv16 and put it at {zip_path}")
-        with open(zip_path, "wb") as f:
-            f.write(r.content)
+        os.replace(zip_path + ".part", zip_path)
     shutil.rmtree(target, ignore_errors=True)
     zipfile.ZipFile(zip_path).extractall(target)
     hits = glob.glob(f"{target}/**/data.mdb", recursive=True)
@@ -84,12 +86,12 @@ def ensure_lmdb_dataset(name, data_dir, local_dir):
     return os.path.dirname(hits[0])
 
 
-def read_lmdb_images(folder, n, res=128):
+def read_lmdb_images(folder, n, res=128, start=0):
     env = lmdb.open(folder, readonly=True, lock=False, create=False)
     with env.begin() as txn:
         total = txn.stat()["entries"]
         out = [np.frombuffer(txn.get(str(i).encode()), dtype=np.float32).reshape(res, res).copy()
-               for i in range(min(n, total))]
+               for i in range(start, min(start + n, total))]
     env.close()
     return out
 

@@ -84,7 +84,12 @@ class GaussianField:
             R = quat_to_rot(p[:, 6:10])
         return R @ torch.diag_embed(1.0 / s ** 2) @ R.transpose(1, 2)
 
-    def render(self, p):
+    def render_many(self, p):
+        """p (F, N, P): F independent fields in one call -> (F, *grid). Same numbers as render() on each."""
+        n_f, n = p.shape[:2]
+        return self.render(p.reshape(n_f * n, -1), torch.arange(n_f, device=p.device).repeat_interleave(n), n_f)
+
+    def render(self, p, which=None, n_fields=1):
         d = self.dim
         mu = p[:, :d]
         base = torch.round(mu).detach().long()
@@ -103,6 +108,9 @@ class GaussianField:
             coords = torch.minimum(coords.clamp(min=0), g - 1)
         strides = torch.tensor([int(np.prod(self.grid[i + 1:])) for i in range(d)], device=p.device)
         flat = (coords * strides).sum(-1)
-        out = torch.zeros(int(np.prod(self.grid)), device=p.device, dtype=val.dtype)
+        size = int(np.prod(self.grid))
+        if which is not None:
+            flat = flat + which[:, None] * size
+        out = torch.zeros(size * n_fields, device=p.device, dtype=val.dtype)
         out = out.index_add(0, flat.flatten(), val.flatten())
-        return out.view(self.grid)
+        return out.view(self.grid) if which is None else out.view(n_fields, *self.grid)

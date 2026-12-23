@@ -1,0 +1,64 @@
+{
+ "description": "Fractional memory, 21 frames: finals, 3 seeds. Needs icml3_01.",
+ "est_hours_2gpu": 6.3,
+ "runs": [
+  {
+   "name": "final_frac_transport",
+   "est_min": 378,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "frac",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--seeds",
+    "0",
+    "1",
+    "2",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_frac_transport/ns4d/results.csv",
+    "--transport_reg",
+    "1"
+   ]
+  },
+  {
+   "name": "final_frac1_transport",
+   "est_min": 378,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "frac1",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--seeds",
+    "0",
+    "1",
+    "2",
+    "--lambda_per_flow",
+    "--lambda_from",
+    "TUNED/tune_frac1_transport/ns4d/results.csv",
+    "--transport_reg",
+    "1"
+   ]
+  }
+ ]
+}

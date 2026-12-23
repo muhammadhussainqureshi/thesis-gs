@@ -174,8 +174,10 @@ def main():
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     md = ["# ICML revision results", ""]
-    scatter_report(load(a.folders, "scatter3d"), a.out, md)
-    flow_report(load(a.folders, "ns4d"), a.out, md)
+    for task, report in (("scatter3d", scatter_report), ("ns4d", flow_report)):
+        df = load(a.folders, task)
+        if len(df):                                           # a part of the experiments may have only one of the two
+            report(df, a.out, md)
     open(os.path.join(a.out, "report.md"), "w").write("\n".join(md))
     print("\n".join(md))
 

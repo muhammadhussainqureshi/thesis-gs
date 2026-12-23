@@ -1,0 +1,68 @@
+{
+ "description": "Fractional memory, 21 frames: transport weights.",
+ "est_hours_2gpu": 6.3,
+ "runs": [
+  {
+   "name": "tune_frac_transport",
+   "est_min": 378,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "frac",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--val_frames",
+    "8",
+    "16",
+    "--seeds",
+    "0",
+    "--temporal_reg",
+    "0",
+    "--transport_reg",
+    "1",
+    "3",
+    "10"
+   ]
+  },
+  {
+   "name": "tune_frac1_transport",
+   "est_min": 378,
+   "args": [
+    "--task",
+    "ns4d",
+    "--obs_ratios",
+    "0.1",
+    "--samples",
+    "10",
+    "--deform",
+    "frac1",
+    "--mlp_width",
+    "175",
+    "--gru_hidden",
+    "103",
+    "--gru_bi_hidden",
+    "73",
+    "--val_frames",
+    "8",
+    "16",
+    "--seeds",
+    "0",
+    "--temporal_reg",
+    "0",
+    "--transport_reg",
+    "1",
+    "3",
+    "10"
+   ]
+  }
+ ]
+}
