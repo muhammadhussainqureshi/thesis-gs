@@ -53,7 +53,8 @@ os.replace(f"{root}/results.zip.part", f"{root}/results.zip")
 PY
 }
 
-if [ ! -f "$ROOT/.setup_done" ]; then
+if [ ! -f "$ROOT/.setup_done" ] || [ "${1:-}" = setup ]; then
+  [ -z "${TORCH_INDEX:-}" ] || rm -rf "$W1/venv" "$W2/venv"          # other PyTorch build: install again
   say "Setup: packages, code and data (needs internet, about 10 minutes)"
   if ! { get "$SRC" && mkdir -p "$W2" && get "$W2/code" && first setup && second setup; }; then
     stop "setup failed, see the message above. Without internet on the GPU node, run 'bash run_all.sh setup' on the login node."
@@ -64,8 +65,8 @@ if [ "${1:-}" = setup ]; then say "Setup finished. Next: sbatch run_all.sh"; exi
 
 : > "$ROOT/problems.txt"
 say "Self-test (about 25 minutes the first time)"
-first check  || stop "the self-test failed. Please send us the lines above."
-second check || stop "the self-test failed. Please send us the lines above."
+first check  || stop "the self-test failed, see the lines above. For an old NVIDIA driver: TORCH_INDEX=https://download.pytorch.org/whl/cu126 bash run_all.sh setup"
+second check || stop "the self-test failed, see the lines above."
 grep -q DIFFERENT "$W1/runs/check.txt" && { echo "self-test: numbers differ from ours, see check.txt" >> "$ROOT/problems.txt"
   echo "Some numbers differ from ours. We will look at that later; the experiments continue."; }
 
