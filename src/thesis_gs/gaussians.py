@@ -16,6 +16,13 @@ def quat_to_rot(q):
         2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], -1).view(*q.shape[:-1], 3, 3)
 
 
+def clamp_pass_edge(x, lo, hi):
+    """x.clamp(lo, hi) whose gradient is 1 on the closed interval [lo, hi], edges included, and 0 outside.
+    New Gaussians start with their scale exactly at the upper bound. PyTorch 2.11 passes the gradient there and
+    2.16 does not, which freezes the scales of all initial Gaussians (about 0.5 dB lower 3D fits)."""
+    return torch.where((x >= lo) & (x <= hi), x, x.detach().clamp(lo, hi))
+
+
 class GaussianField:
     """N anisotropic Gaussians on a regular grid, one parameter tensor of shape (N, P).
 
@@ -75,7 +82,7 @@ class GaussianField:
     # ---- rendering
     def inv_cov(self, p):
         d = self.dim
-        s = torch.exp(p[:, d:2 * d]).clamp(self.s_min, self.s_max)
+        s = clamp_pass_edge(torch.exp(p[:, d:2 * d]), self.s_min, self.s_max)
         if d == 2:
             th = p[:, 4]
             c, sn = torch.cos(th), torch.sin(th)
