@@ -1,6 +1,6 @@
 # ICML revision runs: status and preliminary results
 
-Last updated: Dec 22, 2026, 16:40 PT. Code: `e2041df`. Kaggle GPU T4 x2, private notebooks.
+Last updated: Dec 23, 2026, 19:00 PT. Code: `e2041df` (`icml2_02b`: `c6e54e7`), PyTorch 2.11. Kaggle GPU T4 x2, private notebooks.
 Numbers are PSNR in dB, copied from the run logs. **Preliminary:** one seed, few flows or volumes, no confidence
 intervals. The CSV files will be added here when the sessions are complete.
 
@@ -8,10 +8,11 @@ intervals. The CSV files will be added here when the sessions are complete.
 |---|---|
 | `icml2_00_check` | done (1.0 h) |
 | `icml2_01_tune3d` | done (6.1 h) |
-| `icml2_02_flow_tune` | running: transport tuning of GRU and MLP done on all 10 flows, smoothness tuning in progress |
+| `icml2_02_flow_tune` | done (10.4 h) |
 | `icml2_04_ref3d` | done (7.0 h) |
-| `icml2_02b_transport_wide` | next |
-| 03, 05 to 11 | waiting (03 needs 02 and 02b) |
+| `icml2_02b_transport_wide` | done (3.4 h) |
+| `icml2_03_flow_final`, `icml2_05_frmamba_tune` | next |
+| 06 to 11 | waiting |
 
 ## Flow, first look (`icml2_00_check`)
 Test frames, 10% of the pixels observed, flow 0 / flow 1, seed 0. Prior weights not tuned.
@@ -28,19 +29,26 @@ Test frames, 10% of the pixels observed, flow 0 / flow 1, seed 0. Prior weights 
 The transport prior helps both Gaussian models that were run with both priors. The pixel grid ties with the best Gaussian
 model, so nothing here shows an advantage of the Gaussian representation for flow.
 
-## Flow, transport weight (`icml2_02_flow_tune`, transport part complete)
-Test PSNR, with validation PSNR in brackets (the weight is chosen on validation). Seed 0, trained without frames 8 and 16.
+## Flow, tuning on all 10 flows (`icml2_02_flow_tune`, `icml2_02b_transport_wide`)
+Mean test PSNR over the 10 flows, mean validation PSNR in brackets. Seed 0, trained without frames 8 and 16.
 
-| | 0.03 | 0.1 | 0.3 | 1 |
-|---|---|---|---|---|
-| GRU, flow 0 | 27.15 (27.15) | 28.54 (28.61) | 29.83 (29.90) | 30.85 (30.76) |
-| GRU, flow 1 | 25.98 (25.85) | 27.53 (27.42) | 29.43 (29.30) | 31.02 (30.89) |
-| MLP, flow 0 | 25.06 (25.10) | 26.24 (26.20) | 27.38 (27.18) | 28.31 (28.05) |
-| MLP, flow 1 | 23.54 (22.89) | 24.96 (24.33) | 26.69 (26.14) | 28.13 (27.76) |
+| Transport weight | 0.03 | 0.1 | 0.3 | 1 | 3 | 10 |
+|---|---|---|---|---|---|---|
+| GRU + Gaussians | 25.40 (25.31) | 26.72 (26.50) | 28.44 (28.11) | 29.92 (29.69) | 29.90 (29.89) | 27.24 (27.52) |
+| MLP + Gaussians | 22.99 (22.43) | 24.10 (23.50) | 25.45 (24.75) | 26.70 (26.19) | 26.72 (26.58) | 24.25 (24.40) |
+| Pixel grid | 31.27 (32.33) | 31.19 (32.22) | 31.17 (32.20) | 31.11 (32.14) | 30.95 (31.99) | 30.47 (31.52) |
 
-On all 10 flows, for both models, validation and test PSNR are highest at 1, the largest weight tried. Means over the 10
-flows at weight 1: GRU 29.92, MLP 26.70 (interpolation 27.05, interpolation moved along the flow 28.44). Hence
-`icml2_02b_transport_wide` (weights 3 and 10) before the finals.
+| Smoothness, best weight on validation | Test PSNR |
+|---|---|
+| GRU + Gaussians (0.3) | 24.75 |
+| Bidirectional GRU + Gaussians (0.3) | 23.86 |
+| MLP + Gaussians (0.3) | 22.25 |
+| Pixel grid (0) | 27.05 |
+| Interpolation | 27.05 (28.44 when moved along the flow) |
+
+Transport raises every model by 4 to 5 dB. The optimum for the networks lies between 1 and 3, so the range is now wide
+enough. The pixel grid with transport is 1.3 dB above the GRU. The FR-Mamba style model tied with the grid on two flows at
+an untuned weight (above) and is tuned next with weights 0.3 and 1.
 
 ## 3D cells, equal priors on both representations
 True 3D Born, BBBC024, 60 receivers; 5,500 Gaussians against a 524k-voxel grid.
@@ -81,3 +89,10 @@ interval is above 0 at both noise levels, with about 60k parameters against 524k
 TV grid is more accurate"), which compared a grid with TV against Gaussians without it. The prior is still the larger
 effect. Limits: one seed, one object class with sharp edges; smooth objects (`icml2_10`) are not tested yet. The Gaussians
 start from a grid reconstruction.
+
+## PyTorch version (found and fixed Dec 23)
+All results above use PyTorch 2.11. With 2.16 the 3D Gaussian fits first came out about 0.5 dB lower (volume 2, 34 dB: 28.85 and
+28.91 against 29.33 and 29.36, two seeds each); the grid did not change. Cause: new Gaussians start with their scale exactly
+at the upper bound, and `clamp` passes the gradient at the bound in 2.11 but not in 2.16, so the scales of the initial
+Gaussians never moved. `clamp_pass_edge` in `gaussians.py` now fixes the behaviour (test: `tests/test_scale_edge.py`).
+Small CPU fit, same seed: 29.29 (2.11) and 29.29 (2.16) with the fix, 29.29 and 25.11 without it.

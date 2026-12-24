@@ -61,7 +61,7 @@ ARMS8 = ["grid_none", "grid", "grid_tvonly", "grid_tv", "gaussians_none", "gauss
 ARMS4 = ["grid", "grid_tv", "gaussians", "gaussians_tv"]
 MIN = {"mlp": (3.1, 8.8), "gru": (3.8, 9.5), "gru_bi": (5, 10), "mamba": (18, 23), "fr_mamba": (18, 23), "grid": (0.5, 3)}
 SMOOTH = {"grid": ["0", "0.001", "0.01", "0.1"], "mamba": ["0.3", "1"], "fr_mamba": ["0.3", "1"]}     # default below
-TRANSPORT = {"mamba": ["0.1", "1"], "fr_mamba": ["0.1", "1"]}
+TRANSPORT = {"mamba": ["0.3", "1"], "fr_mamba": ["0.3", "1"]}      # Dec 23: 0.1 replaced by 0.3, after icml2_02 and 02b
 # Added Dec 22: in icml2_02 the validation PSNR of GRU and MLP still rose at 1, the largest weight.
 WIDE = ["3", "10"]
 WIDE_KINDS = ("gru", "mlp", "grid")

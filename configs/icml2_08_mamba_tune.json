@@ -28,7 +28,7 @@
     "--temporal_reg",
     "0",
     "--transport_reg",
-    "0.1",
+    "0.3",
     "1"
    ]
   },
