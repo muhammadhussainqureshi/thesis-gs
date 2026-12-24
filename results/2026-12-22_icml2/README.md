@@ -50,7 +50,7 @@ Transport raises every model by 4 to 5 dB. The optimum for the networks lies bet
 enough. The pixel grid with transport is 1.3 dB above the GRU. The FR-Mamba style model tied with the grid on two flows at
 an untuned weight (above) and is tuned next with weights 0.3 and 1.
 
-### FR-Mamba style model, transport weight 1 (4 of 10 flows so far, 1 seed)
+### FR-Mamba style model, transport weight 1 (8 of 10 flows so far, 1 seed)
 
 Test PSNR in dB (validation in brackets). The grid is shown at its best weight, 0.03. Rows: `frmamba_transport_flows.csv`.
 
@@ -60,9 +60,13 @@ Test PSNR in dB (validation in brackets). The grid is shown at its best weight, 
 | 1 | 32.48 (32.51) | 31.47 (32.54) | 31.02 (30.89) |
 | 2 | 31.16 (31.12) | 30.98 (32.03) | 29.11 (28.81) |
 | 3 | 31.70 (31.82) | 31.45 (32.57) | 29.63 (29.48) |
+| 4 | 32.88 (32.63) | 31.53 (32.52) | 31.44 (30.96) |
+| 5 | 32.02 (31.82) | 31.40 (32.43) | 29.78 (29.36) |
+| 6 | 32.53 (32.73) | 31.29 (32.32) | 30.53 (30.41) |
+| 7 | 29.29 (29.43) | 30.29 (31.34) | 27.06 (27.02) |
 
-On the test frames FR-Mamba is above the grid on 4 of 4 flows (mean +0.67 dB). On the two validation frames it is lower on 3 of 4
-(mean -0.35 dB), and its spectrum error is higher (0.18; grid 0.05 over 10 flows). Not settled until flows 4 to 9 are run.
+Test frames: FR-Mamba above the grid on 7 of 8 flows, mean +0.61 dB (95% CI -0.05 to +1.27). Validation frames: above on 3 of 8,
+mean -0.43 dB (-1.08 to +0.22). Spectrum error 0.18 (grid 0.05). Not settled: flows 8 and 9 and more seeds are missing.
 
 ## 3D cells, equal priors on both representations
 True 3D Born, BBBC024, 60 receivers; 5,500 Gaussians against a 524k-voxel grid.
