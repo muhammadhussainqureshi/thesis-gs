@@ -96,3 +96,5 @@ All results above use PyTorch 2.11. With 2.16 the 3D Gaussian fits first came ou
 at the upper bound, and `clamp` passes the gradient at the bound in 2.11 but not in 2.16, so the scales of the initial
 Gaussians never moved. `clamp_pass_edge` in `gaussians.py` now fixes the behaviour (test: `tests/test_scale_edge.py`).
 Small CPU fit, same seed: 29.29 (2.11) and 29.29 (2.16) with the fix, 29.29 and 25.11 without it.
+Full size on GPU with the fix and PyTorch 2.16, volume 2: 29.33 dB at 34 dB and 24.39 dB at 20 dB, the same as with 2.11
+(29.32 and 24.39); grid 28.77 and 23.40, unchanged.
